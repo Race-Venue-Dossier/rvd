@@ -2082,6 +2082,15 @@ button.ksn{display:inline;font-size:inherit;text-align:left}
 @media (max-width:640px){.kcr-r,.kcr-r.kcr-p{grid-template-columns:repeat(2,minmax(0,1fr))}.kcr-l{grid-column:1/-1;flex-direction:row;gap:8px;align-items:baseline}}
 .gtgc{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;color:#fff;background:#e3001b;border-color:#e3001b}
 .gtgc:hover{background:#c20017;border-color:#c20017;color:#fff}.gtgc svg{flex:none}
+/* Ruhiger: weniger verschachtelte Rahmen in Kurssetzung und Gate-to-Gate (Vonsie, 28.11.2026).
+   Karten innerhalb der Tageskarte ohne eigenen Rand, nur Fläche; Bilder ohne zusätzlichen Rahmen (das PDF hat seinen eigenen). */
+.dcard .gt{border:0;background:var(--th);padding:12px}
+.gt .shot,.gt .shot:hover{border:0;border-radius:6px}
+.kc-2>.fold+.fold{border-left:0}
+.kcref{border:0;background:var(--th)}
+.kcr-r{border-top-color:color-mix(in srgb,var(--line) 55%,transparent)}
+.kcr-c,.kcr-c.up,.kcr-c.dn{border:0;background:var(--surface)}
+.kcr-c.up b{color:var(--s1)}.kcr-c.dn b{color:var(--s2)}
 
 </style>
 
