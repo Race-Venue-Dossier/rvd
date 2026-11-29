@@ -2107,6 +2107,9 @@ button.ksn{display:inline;font-size:inherit;text-align:left}
 .pxp{font-size:11.5px;font-weight:600;fill:var(--ink-2)}
 .pchw .plr{border:0;background:var(--th);gap:0;padding:8px 12px}.pchw .plr .plgi{padding:6px 0;border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
 .pchw .pchb{align-items:center}
+/* Startnummern einheitlich grau, keine Abstufung (Vonsie, 29.11.2026) */
+.stb.b0 i,.stb.b1 i,.stb.b2 i,.stb.b3 i{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);box-shadow:none}
+.stl{grid-template-columns:118px minmax(0,1fr) auto}
 
 </style>
 
@@ -2990,10 +2993,10 @@ function startCmp(ev,disc){ var r=fisRacesOf(ev).filter(function(x){ return x.ki
   var base=P||M,extra=F.filter(function(n){return !has(base,n);}),miss=P?P.filter(function(n){return !has(F,n);}):[];
   return {r:r,disc:r.disc||disc,n:F.length,extra:extra,miss:miss,per:!!P}; }
 function startCheck(ev,discs){ var d=discs?Object.keys(discs)[0]:null,c=startCmp(ev,d); if(!c) return '';
-  if(!c.extra.length&&!c.miss.length) return '<p class="vstk ok">FIS-Startliste stimmt mit monday überein ('+c.n+' Athlet:innen).</p>';
+  if(!c.extra.length&&!c.miss.length) return '';   /* kein Hinweis, wenn alles stimmt (Vonsie, 29.11.2026) */
   return '<p class="vstk">FIS-Startliste weicht von monday ab'+(c.extra.length?' · nur bei FIS: '+c.extra.map(lnH).join(', '):'')+(c.miss.length?' · nicht auf der FIS-Startliste: '+c.miss.map(lnH).join(', '):'')+'</p>'; }
 /* am Renntag sichtbar: pro publizierter Startliste ein Abgleich */
-function startCheckLine(ev){ var D={}; fisRacesOf(ev).forEach(function(r){ if(r.kind==='start') D[r.disc||'']=1; }); var L=Object.keys(D).map(function(d){ return startCmp(ev,d||null); }).filter(Boolean); if(!L.length) return '';
+function startCheckLine(ev){ var D={}; fisRacesOf(ev).forEach(function(r){ if(r.kind==='start') D[r.disc||'']=1; }); var L=Object.keys(D).map(function(d){ return startCmp(ev,d||null); }).filter(function(c){ return c&&(c.extra.length||c.miss.length); }); if(!L.length) return '';   /* nur Abweichungen */
   return '<div class="stck">'+L.map(function(c){ var lab=(DISC[c.disc]||c.disc||'Rennen')+(c.r.d?' '+dm(c.r.d):''),ok=!c.extra.length&&!c.miss.length;
     return '<p class="stck-r'+(ok?' ok':'')+'"><b>Startliste '+h(lab)+'</b> '+(ok?c.n+' SUI · stimmt mit monday'+(c.per?'':' (Athlet:innen des Events)'):
       (c.extra.length?'nur bei FIS: '+c.extra.map(lnH).join(', '):'')+(c.extra.length&&c.miss.length?' · ':'')+(c.miss.length?'in monday geplant, nicht am Start: '+c.miss.map(lnH).join(', '):''))+'</p>'+stBibRow(c); }).join('')+'</div>'; }
@@ -3048,11 +3051,15 @@ fisLine=function(ev){ var S0=stLive(ev); if(!S0.length) return _fisLine0(ev);
   var seen={},on={},rows=S0.map(function(r){ var k=(r.disc||'')+'|'+(r.d||''); if(seen[k]) return ''; seen[k]=1; var c=startCmp(ev,r.disc||null)||{r:r,disc:r.disc,n:0,extra:[],miss:[],per:false};
     (r.rows||[]).forEach(function(a){ if(a.nat==='SUI') on[snorm(fisName(a.n))]=1; });
     var ok=!c.extra.length&&!c.miss.length,lab=(DSHORT[c.disc]||c.disc||'Rennen')+(r.d?' '+dm(r.d):''),bib=stBibRow({r:r,disc:c.disc}).replace(/^<p class="stbib">|<\/p>$/g,'');
-    var st=ok?'<span class="sth ok" title="FIS-Startliste stimmt mit monday'+(c.per?'':' (Athlet:innen des Events)')+'"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>wie monday</span>':
+    var st=ok?'':
       '<span class="sth">'+(c.extra.length?'nur bei FIS: '+c.extra.map(lnH).join(', '):'')+(c.extra.length&&c.miss.length?' · ':'')+(c.miss.length?'geplant, nicht am Start: '+c.miss.map(lnH).join(', '):'')+'</span>';
     return '<div class="stl'+(ok?'':' warn')+'"><span class="stl-l"><b>'+h(lab)+'</b><small>'+((r.rows||[]).filter(function(a){return a.nat==='SUI';}).length)+' SUI</small></span><span class="stl-b">'+bib+'</span>'+st+'</div>'; }).join('');
   /* nur wer auf der Startliste steht, fährt; andere Athlet:innen des Events gehören nicht zu diesem Rennen (Vonsie, 29.11.2026) */
   return '<div class="stk"><p class="stk-h">'+(Object.keys(seen).length>1?'Startlisten':'Startliste')+' <small>live von der FIS</small></p>'+rows+(res?'<div class="fisr">'+res+'</div>':'')+'</div>'; };
+/* Vorschau/Onepager: liegt für die Disziplin eine FIS-Startliste vor, zählen nur die Athlet:innen darauf (Vonsie, 29.11.2026) */
+function stFilter(ev,discs,list){ var L=fisRacesOf(ev).filter(function(r){ return r.kind==='start'&&(!discs||!r.disc||discs[r.disc]); }); if(!L.length) return list;
+  var F=[]; L.forEach(function(r){ (r.rows||[]).forEach(function(a){ if(a.nat==='SUI') F.push(snorm(fisName(a.n)).split(/\s+/)); }); }); if(!F.length) return list;
+  return list.filter(function(n){ var A=snorm(n).split(/\s+/); return F.some(function(B){ var s1=A.length<=B.length?A:B,s2=s1===A?B:A; return s1.every(function(w){return s2.indexOf(w)>=0;}); }); }); }
 
 /* ───── Wetterprognose (Open-Meteo: Modelle von MeteoSwiss, DWD, ECMWF) – erst ab 5 Tagen vor dem Event ───── */
 var WX={};
@@ -5172,6 +5179,7 @@ function vSpeedPart(ev,k,prev,dc){
   var team=spTeam(pool).filter(function(n){ return !VRET[n]&&pool.some(function(r){ return r.season===last&&r.rows.some(function(a){return a.n===n;}); }); });
   var starters=typeof startersOf==='function'?startersOf(ev):null; if(starters&&!starters.length) starters=null;
   if(starters&&starters.length) team=starters.filter(function(n){return !VRET[n];});
+  team=typeof stFilter==='function'?stFilter(ev,DD,team):team;   /* mit FIS-Startliste nur, wer am Start ist (Vonsie, 29.11.2026) */
   if(!team.length) return '';
   var hist=prev.filter(function(o){return DD[o.disc];});
   var rows=team.map(function(n){
@@ -5238,6 +5246,7 @@ function vTechPart(ev,k,prev,dc){
   hist.forEach(function(o){ (o.sui||[]).forEach(function(a){ if(team.indexOf(a.n)<0&&a.rk&&!VRET[a.n]) team.push(a.n); }); });
   var starters=typeof startersOf==='function'?startersOf(ev):null; if(starters&&!starters.length) starters=null;
   if(starters&&starters.length) team=starters.filter(function(n){return !VRET[n];});
+  team=typeof stFilter==='function'?stFilter(ev,(function(o){o[dc]=1;return o;})({}),team):team;   /* mit FIS-Startliste nur, wer am Start ist (Vonsie, 29.11.2026) */
   if(!team.length) return '';
   var lab={},chips=[],TOL={nfig:1,pit:2,off:dc==='SL'?0.15:0.4};
   var cls=function(f,v){ return v==null?null:v>=thr[f]+TOL[f]?'hi':v<=thr[f]-TOL[f]?'lo':'mid'; };
@@ -5804,7 +5813,7 @@ function alertBox(t){ try{ console.log(t); }catch(e){} if(typeof toast==='functi
 var VPX=null,_vPdf0=vPdf,_vpOpen0=vpOpen;
 vPdf=function(evId,dc){ VPX={id:evId,dc:dc}; try{ return _vPdf0(evId,dc); } finally{ VPX=null; } };
 function vpStartTxt(ev,dc){ var c=typeof startCmp==='function'?startCmp(ev,dc):null; if(!c||(c.disc&&c.disc!==dc)) return '';
-  var ok=!c.extra.length&&!c.miss.length;
+  var ok=!c.extra.length&&!c.miss.length; if(ok) return '';   /* nur Abweichungen melden (Vonsie, 29.11.2026) */
   return '<b>FIS-Startliste:</b> '+(ok?c.n+' SUI, stimmt mit monday'+(c.per?'':' (Athlet:innen des Events)')+'.':
     (c.extra.length?'nur bei FIS: '+c.extra.map(lnH).join(', '):'')+(c.extra.length&&c.miss.length?'; ':'')+(c.miss.length?'in monday geplant, nicht am Start: '+c.miss.map(lnH).join(', '):'')+'.'); }
 function vpKsTxt(ev,dc){ try{ if(!TECD[dc]||typeof ksRefLine!=='function') return ''; var L=vpToday(ev,dc); if(!L.length) return '';
