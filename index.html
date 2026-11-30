@@ -4713,7 +4713,7 @@ function progProb(ev,s){ var art=s.art||'',dc=String(s.disc||'').trim(),d=s.d||'
   else if(m.every(function(r){return r.x;})) out.push(DN[dc]+' an diesem Tag abgesagt');
   return out; }
 function liveRvd(items,at){
-  var out={},info={},ath={},todo={},chk=[];
+  var out={},info={},ath={},athT={},todo={},chk=[];
   (items||[]).forEach(function(p){
     var ev=S.events.filter(function(e){return e.id===p.did;})[0];
     if(!ev){ var sp=(p.span||'').match(/(\d{4}-\d\d-\d\d)\s*-\s*(\d{4}-\d\d-\d\d)/),g=p.g==='Frauen'?'W':p.g==='Männer'?'M':'';
@@ -4725,9 +4725,10 @@ function liveRvd(items,at){
     if(/^\s*abgesagt\b/i.test(xl)){ ev.monX=1; (ev.races||[]).forEach(function(r){ if(!r.x){ r.x=true; r.mx=1; } }); ev.xNote=/ersatz/i.test(xl)&&!/ersatz(?:ort|rennen)?\s*:\s*\S/i.test(xl)?'Ersatzort offen':(xl.replace(/^\s*abgesagt\s*[–:\-·,]*\s*/i,'').slice(0,60)); }
     else if(ev.monX){ delete ev.monX; delete ev.xNote; (ev.races||[]).forEach(function(r){ if(r.mx){ delete r.x; delete r.mx; } }); }
     if(p.ath) ath[ev.id]=lAthList(p.ath);
+    if(p.athT) athT[ev.id]=lAthList(p.athT);   /* Aufgebot Technik bei Events mit Speed und Technik (Vonsie, 30.11.2026) */
     /* Aufgebot fehlt: ab 5 Tagen vor dem Event bis zum letzten Tag (Vonsie, 25.11.2026) */
     var td=today(),d5=new Date(Date.parse(td+'T12:00:00Z')+5*864e5).toISOString().slice(0,10);
-    if(p.id&&!evCancelled(ev)&&ev.frm<=d5&&(ev.to||ev.frm)>=td&&!lAthList(p.ath).length) chk.push({ev:ev,t:'Aufgebot',p:['Aufgebot fehlt'],mid:p.id,bd:'18434554343'});
+    if(p.id&&!evCancelled(ev)&&ev.frm<=d5&&(ev.to||ev.frm)>=td&&!lAthList(p.ath).length&&!lAthList(p.athT).length) chk.push({ev:ev,t:'Aufgebot',p:['Aufgebot fehlt'],mid:p.id,bd:'18434554343'});
     /* Stand der Analysen: erledigt = Status «erledigt» oder Inhalt vorhanden; «nicht nötig» zählt nicht */
     (p.sub||[]).forEach(function(s){ if(/^Beispiel-Eintrag/.test(s.name||'')) return; var pp=progProb(ev,s);
       if(s.e){ if(pp.length) chk.push({ev:ev,t:s.name||s.art||'Eintrag',p:pp,mid:s.id}); return; }   /* auch geplante (leere) Einträge gegen das Rennprogramm prüfen */
@@ -4776,7 +4777,7 @@ function liveRvd(items,at){
       (out[ev.id]=out[ev.id]||[]).push(o);
     });
   });
-  LIVE.items=out; LIVE.info=info; LIVE.ath=ath; LIVE.todo=todo; LIVE.chk=chk; LIVE.at.r=at||Date.now();
+  LIVE.items=out; LIVE.info=info; LIVE.ath=ath; LIVE.athT=athT; LIVE.todo=todo; LIVE.chk=chk; LIVE.at.r=at||Date.now();
 }
 function liveRaw(j){ /* {einsatz:{items}, tech:{items}, rvd:{items}, at} oder MCP-Payload */
   if(!j) return;
@@ -6291,6 +6292,22 @@ if(typeof spState==='function'){ var _spSt0=spState; spState=function(){
   var st=_spSt0.apply(this,arguments);
   try{ if(SP&&st.season&&st.season!=='all'){ var L=spSeasons(st.g); if(L.length&&L.indexOf(st.season)<0) st.season=L[L.length-1]; } }catch(e){}
   return st; }; }
+
+/* ───── Aufgebot pro Disziplin (Vonsie, 30.11.2026): bei Events mit Speed und Technik gilt monday «Athlet:innen am Start» für Abfahrt/Super-G
+   und «Athlet:innen am Start Technik» für Riesenslalom/Slalom. Im Event-Kopf zählen beide zusammen. FIS-Startliste geht weiterhin vor. ───── */
+function athT(ev){ return (typeof LIVE!=='undefined'&&LIVE.athT&&LIVE.athT[ev.id])||[]; }
+if(typeof startersOf==='function'){ var _stO0=startersOf; startersOf=function(ev){
+  var T=athT(ev); if(!T.length) return _stO0.apply(this,arguments);
+  var A=(LIVE.ath&&LIVE.ath[ev.id])||[],o=A.slice(); T.forEach(function(n){ if(o.indexOf(n)<0) o.push(n); }); return o; }; }
+if(typeof startersSrc==='function'){ var _stS0=startersSrc; startersSrc=function(ev){ return athT(ev).length?'monday':_stS0.apply(this,arguments); }; }
+if(typeof stFilter==='function'){ var _stF0=stFilter; stFilter=function(ev,discs,list){
+  try{ var T=athT(ev);
+    if(discs&&T.length&&list&&list.length){ var all=startersOf(ev);
+      if(list.every(function(n){ return all.indexOf(n)>=0; })){   /* nur die Aufgebotsliste aufteilen, nicht andere Namenslisten */
+        var tech=Object.keys(discs).every(function(d){ return d==='GS'||d==='SL'; }),B=tech?T:((LIVE.ath&&LIVE.ath[ev.id])||[]);
+        list=list.filter(function(n){ return B.indexOf(n)>=0; }); } }
+  }catch(e){}
+  return _stF0.call(this,ev,discs,list); }; }
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){

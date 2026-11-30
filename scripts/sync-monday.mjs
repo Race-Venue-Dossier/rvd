@@ -190,14 +190,14 @@ async function fisSync(rvdItems) {
 
 // ── RVD Sync (Board 18434554343, Unterelemente 18434562036) ──
 const RVD = 18434554343, RVD_SUB = 18434562036;
-const PCOLS = ['text_mm7y6990', 'timerange_mm7ynrqk', 'color_mm7y4pr', 'color_mm7y6xtz', 'long_text_mm7yahaq', 'dropdown_mm7zsj09'];
+const PCOLS = ['text_mm7y6990', 'timerange_mm7ynrqk', 'color_mm7y4pr', 'color_mm7y6xtz', 'long_text_mm7yahaq', 'dropdown_mm7zsj09', 'dropdown_mm9kp5ez'];  // + Aufgebot Technik bei gemischten Events (Vonsie, 30.11.2026)
 const SCOLS = ['status', 'date0', 'dropdown_mm7yqjaj', 'color_mm7y3pqp', 'file_mm7ys0e2', 'link_mm7yseny', 'long_text_mm7ya2cv', 'dropdown_mm7zem4t', 'color_mm7zkayz', 'person'];
 const SUBQ = `id name updated_at parent_item{ id } column_values(ids:$sc){ id text value ... on FileValue{ files{ ... on FileAssetValue{ asset{ id name file_extension file_size public_url } } } } }`;
 async function rvdBoard() {
   const parents = {};
   for (const it of await board({ id: RVD, cols: PCOLS })) {
     const cv = it.column_values;
-    parents[it.id] = { id: it.id, name: it.name, url: it.url, grp: it.group && it.group.title, did: cv.text_mm7y6990 || '', span: cv.timerange_mm7ynrqk || '', g: cv.color_mm7y4pr || '', cat: cv.color_mm7y6xtz || '', info: cv.long_text_mm7yahaq || '', ath: cv.dropdown_mm7zsj09 || '', sub: [] };
+    parents[it.id] = { id: it.id, name: it.name, url: it.url, grp: it.group && it.group.title, did: cv.text_mm7y6990 || '', span: cv.timerange_mm7ynrqk || '', g: cv.color_mm7y4pr || '', cat: cv.color_mm7y6xtz || '', info: cv.long_text_mm7yahaq || '', ath: cv.dropdown_mm7zsj09 || '', athT: cv.dropdown_mm9kp5ez || '', sub: [] };
   }
   let d = await gql(`query($id:[ID!],$sc:[String!]){ boards(ids:$id){ items_page(limit:200){ cursor items{ ${SUBQ} } } } }`, { id: [RVD_SUB], sc: SCOLS });
   let page = d.boards[0].items_page;
@@ -220,7 +220,7 @@ async function rvdBoard() {
     d = await gql(`query($c:String!,$sc:[String!]){ next_items_page(limit:200,cursor:$c){ cursor items{ ${SUBQ} } } }`, { c: page.cursor, sc: SCOLS });
     page = d.next_items_page;
   }
-  return Object.values(parents).filter(p => p.sub.length || p.info || p.ath);
+  return Object.values(parents).filter(p => p.sub.length || p.info || p.ath || p.athT);
 }
 
 const out = {};
