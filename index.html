@@ -2128,6 +2128,33 @@ button.ksn{display:inline;font-size:inherit;text-align:left}
 .trk .trk-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.trk b{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.trk b small{font-size:13px;font-weight:600;color:var(--ink-2)}
 .trk>span:not(.trk-l):not(.tcp){font-size:12.5px;color:var(--ink-2)}.trk .tcp{align-self:flex-start;margin-top:4px}
 @media (max-width:760px){.trg{grid-template-columns:1fr}}
+/* «Als Nächstes» kompakt (Vonsie, 30.11.2026): Wetter als eine Zeile unter Titel und Team statt Spalte – keine leere Fläche, Karte niedriger */
+@media (min-width:641px){
+  .wk-head,.wkc:has(.evph.wk.on) .wk-head{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hl cd" "wx wx";column-gap:16px}
+  .wkc .wk-head>.wx{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));max-width:none;margin:12px 0 0;justify-content:stretch}
+  .wkc:has(.evph.wk.on) .wk-head>.wx{margin-right:0}
+  .wkc .wk-head>.wx .wxd{min-width:0;padding:6px 10px;row-gap:1px}
+  .wkc .wk-head>.wx .wxd b{font-size:17px}
+  .wkc .wk-head>.wx .wxd i{overflow:hidden;text-overflow:ellipsis}
+  .wkc .wk-hi{margin-top:10px}
+}
+@media (min-width:641px){ .wkc .wk-head>.wx{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} }
+@media (min-width:641px) and (max-width:1199px){ .wkc .wk-head>.wx .wxd{padding:5px 8px}.wkc .wk-head>.wx .wxd i{display:none}.wkc .wk-head>.wx .wxd span{font-size:12px}.wkc .wk-head>.wx .wxd b{font-size:15px} }
+.wkc .wk-head>.wx .wxd span{white-space:nowrap}
+@media (min-width:641px) and (max-width:999px){
+  .wkc:has(.evph.wk.on) .wk-head>.wx{margin-right:38%;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wkc:has(.evph.wk.on) .wk-hi{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wkc:has(.evph.wk.on) .wk-hi .vhit{padding:7px 9px 7px 11px}
+}
+@media (min-width:1000px) and (max-width:1199px){ .wkc .wk-head>.wx .wxd{grid-template-columns:auto auto;justify-content:start}.wkc .wk-head>.wx .wxd b .wxi{width:16px;height:16px} }
+/* iPhone: Wetter nicht abschneiden – drei Tage pro Zeile, Datum über Symbol und Temperatur (30.11.2026) */
+@media (max-width:640px){
+  .wkc .wx.wk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .wkc .wx.wk .wxd{flex-wrap:wrap;white-space:normal;padding:5px 8px;column-gap:5px}
+  .wkc .wx.wk .wxd small{width:100%;font-size:10px}
+  .wkc .wx.wk .wxd span{font-size:12.5px;white-space:nowrap}
+  .wkc .wx.wk .wxd b .wxi{width:15px;height:15px}
+}
 
 </style>
 
