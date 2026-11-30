@@ -116,9 +116,9 @@ def sec_parse(path):
     if not meta: return None
     # Sektoren: S1 = Int1, Sk = I(k-1)-Ik, letzte = In-Fin
     n = max([max(a['ints']) for a in rows if a['ints']] or [0])
-    out = []
+    out = []; drop = []
     for a in rows:
-        if 'fin' not in a: continue
+        if 'fin' not in a: drop.append('%s %s: keine Endzeit' % (a['r'], a['n'])); continue
         sec = []
         ok = True
         for k in range(1, n + 2):
@@ -130,12 +130,15 @@ def sec_parse(path):
                 v = a['parts'].get('I%d-Fin' % n)
             if not v or v[0] is None: ok = False; break
             sec.append([v[0], v[1]])
-        if not ok: continue
+        if not ok: drop.append('%s %s: Sektor %d fehlt (ints %s, parts %s)' % (a['r'], a['n'], len(sec) + 1, sorted(a['ints']), sorted(a['parts']))); continue
         # Plausibilitaet: Summe Sektoren = Endzeit
-        if abs(sum(x[0] for x in sec) - a['fin']) > 0.05: continue
+        if abs(sum(x[0] for x in sec) - a['fin']) > 0.05: drop.append('%s %s: Summe %.2f statt %.2f' % (a['r'], a['n'], sum(x[0] for x in sec), a['fin'])); continue
         out.append(dict(r=a['r'], bib=a['bib'], n=a['n'], nat=a['nat'], fin=a['fin'], sec=sec,
                         sp=[a['sp'].get(k, (None, None))[0] for k in range(1, n + 2)]))
-    meta.update(n=n + 1, ath=out)
+    # Rang 1 im Block-Muster nicht erkannt? Ränge zählen, die fehlen (Vonsie, 01.12.2026)
+    seen = {a['r'] for a in rows}; miss = [r for r in range(1, min(10, max(seen or [0])) + 1) if r not in seen]
+    if miss: drop.append('Ränge ohne Block: %s' % miss)
+    meta.update(n=n + 1, ath=out, drop=drop)
     return meta
 
 
@@ -316,6 +319,7 @@ def main():
                 m = sec_parse(p)
                 if not m or not m['ath']:
                     note('%s %s: noch keine Analyse im PDF (%s)' % (rid, t['disc'], pdfinfo(p))); continue
+                for x in m.get('drop', [])[:12]: note('%s verworfen: %s' % (rid, x))
                 r = speed_race(rid, m, B)
                 if t.get('pl'): r['pl'] = t['pl']
                 res['races'].append(r)
