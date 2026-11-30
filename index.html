@@ -2110,6 +2110,24 @@ button.ksn{display:inline;font-size:inherit;text-align:left}
 /* Startnummern einheitlich grau, keine Abstufung (Vonsie, 29.11.2026) */
 .stb.b0 i,.stb.b1 i,.stb.b2 i,.stb.b3 i{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);box-shadow:none}
 .stl{grid-template-columns:118px minmax(0,1fr) auto}
+/* Punkte-Verlauf über die Saison und Abfahrtstraining (30.11.2026) */
+.ncd+.ncd{margin-top:14px}.ncb2{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:stretch}
+.nck{display:flex;flex-direction:column;gap:8px}.nck>div{flex:1;background:var(--surface-2);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0}
+.nck b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}.nck b .tcp{font-size:12px;vertical-align:middle}.nck span{font-size:12.5px;color:var(--ink-2)}.nck small{font-size:11px}
+.ncw{min-width:0}.ncsvg{width:100%;height:auto;display:block}.ncsvg .gl{stroke:var(--grid);stroke-width:1}.ncsvg .gl.ncm{stroke-dasharray:2 3}.ncsvg .ax{font-size:10.5px;fill:var(--muted)}
+.ncsvg .nca{fill:none;stroke:var(--red);stroke-width:2.4;stroke-linejoin:round}.ncsvg .ncb{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4;stroke-linejoin:round}
+.ncsvg .ncda{fill:var(--red);stroke:var(--surface);stroke-width:1.2}.ncsvg .ncdb{fill:var(--surface);stroke:var(--muted);stroke-width:1.2}.ncsvg .nct{stroke:var(--red);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+.ncsvg .ncl{font-weight:700;fill:var(--ink-2)}.ncsvg .nclA{fill:var(--red)}
+.ncla,.nclb{display:inline-block;width:18px;height:0;border-top:2.4px solid var(--red);vertical-align:middle}.nclb{border-top:1.6px dashed var(--muted)}
+.pcg .ncb2{grid-template-columns:1fr}.pcg .nck{flex-direction:row}
+@media (max-width:640px){.ncb2{grid-template-columns:1fr;gap:10px}.nck{flex-direction:row}.nck>div{padding:7px 9px}.nck b{font-size:18px}.nck span{font-size:11.5px}}
+.trl{margin:0 0 8px;font-size:12.5px;line-height:1.45}.trl .tcp{margin-left:4px}.trt{margin-bottom:12px}.trt th small{display:block;font-weight:500}.trt td.num .rkb{font-style:normal;min-width:24px;height:20px;font-size:11.5px}
+.pcg .ncd+.ncd{margin-top:0}
+.trg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:12px;align-items:stretch;margin-bottom:12px}.trg .tw,.trg .trt{margin-bottom:0}
+.trk{background:var(--surface-2);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+.trk .trk-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.trk b{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.trk b small{font-size:13px;font-weight:600;color:var(--ink-2)}
+.trk>span:not(.trk-l):not(.tcp){font-size:12.5px;color:var(--ink-2)}.trk .tcp{align-self:flex-start;margin-top:4px}
+@media (max-width:760px){.trg{grid-template-columns:1fr}}
 
 </style>
 
@@ -6039,6 +6057,136 @@ function spcCard(st){
     '<p class="spc-l">Rückstand im 2. Lauf gegenüber dem üblichen Rückstand der Person in ihren anderen Rennen, je Startgruppe (Start 1–5 = Rang 30–26 nach Lauf 1). Plus = späte Starter verlieren mehr. Kurssetzer-Vergleich und Vorschau rechnen diesen Nachteil im 2. Lauf heraus (startbereinigter Laufrang). Mit «Lauf: 1. Lauf» lässt sich der 2. Lauf ganz weglassen.</p></section>';
 }
 function trunOk(st,r){ return !st.trun||st.trun==='all'||String(r.run||1)===st.trun; }
+
+/* ───── Punkte-Verlauf SUI über die Saison und Abfahrtstraining → Rennen (Vonsie, 30.11.2026) ─────
+   Fremde Funktionen (viewSpeed, vSpeedPart) werden nur umhüllt, nicht umgeschrieben. */
+
+/* Weltcup-Punkte SUI pro Rennen einer Disziplin und Saison: vPtsRaces + FIS-Resultate der laufenden Saison (LIVE.fis) */
+function ncRaces(g,dc,se){
+  var R=typeof vPtsRaces==='function'?vPtsRaces(g,dc,[se]):[],have={};
+  R.forEach(function(r){ have[r.d]=1; });
+  var F=(typeof LIVE!=='undefined'&&LIVE.fis)||{};
+  Object.keys(F).forEach(function(id){ var r=F[id];
+    if(!r||r.kind!=='res'||r.disc!==dc||!r.d||have[r.d]||spSeason(r.d)!==se) return;
+    var rg=r.g||String(r.did||'').slice(-1); if(rg!==g) return;
+    var e=S.events.filter(function(x){ return x.id===r.did; })[0]; if(e&&(e.cat==='OWG'||e.cat==='WSC'||e.cat==='kalender')) return;
+    var lim=e&&e.cat==='WCF'?15:30; have[r.d]=1;
+    R.push({d:r.d,pl:e?e.name.replace(/\s*\/.*$/,'').replace(/\s*\(TBC\)/,''):'',ev:e?e.id:null,
+      a:(r.rows||[]).filter(function(a){ return a.nat==='SUI'&&a.rk&&a.rk<=lim; }).map(function(a){ return {n:fisName(a.n),p:WCP[a.rk-1],rk:a.rk}; })}); });
+  return R.sort(function(a,b){ return a.d<b.d?-1:1; });
+}
+/* Tag in der Saison: 0 = 15. Oktober */
+function ncDay(d){ var y=+d.slice(0,4),m=+d.slice(5,7); if(m<7) y--; return Math.round((pd(d)-new Date(y,9,15))/864e5); }
+function ncPrev(se){ var y=+se.slice(0,4)-1; return y+'/'+String(y+1).slice(2); }
+function ncCum(R){ var s=0; return R.map(function(r){ var p=r.a.reduce(function(t,a){ return t+a.p; },0); s+=p; return {d:r.d,x:ncDay(r.d),p:p,c:s,pl:r.pl,best:r.a.slice().sort(function(a,b){ return a.rk-b.rk; })[0]}; }); }
+/* Endwerte rechts beschriften, ohne Überlappung */
+function ncLab(a,b){ if(a&&b&&Math.abs(a.x-b.x)<40&&Math.abs(a.y-b.y)<13){ var up=a.y<=b.y; a.y=(a.y+b.y)/2+(up?-7:7); b.y=a.y+(up?13:-13); }
+  return (b?'<text x="'+b.x.toFixed(1)+'" y="'+b.y.toFixed(1)+'" class="ax ncl">'+b.v+'</text>':'')+(a?'<text x="'+a.x.toFixed(1)+'" y="'+a.y.toFixed(1)+'" class="ax ncl nclA">'+a.v+'</text>':''); }
+function ncAt(C,x){ var v=0; C.forEach(function(o){ if(o.x<=x) v=o.c; }); return v; }
+function ncChart(g,dc,se,half){
+  var pv=ncPrev(se),A=ncCum(ncRaces(g,dc,se)),B=ncCum(ncRaces(g,dc,pv));
+  if(!A.length&&!B.length) return '';
+  var t=today(),live=spSeason(t)===se,xt=live?ncDay(t):null;
+  var XMAX=170,mx=Math.max(50,A.length?A[A.length-1].c:0,B.length?B[B.length-1].c:0),step=mx>1500?500:mx>600?200:mx>250?100:50,top=Math.ceil(mx/step)*step;
+  var W=half?560:900,H=220,pl=40,pr=56,pt=12,pb=26,X=function(x){ return pl+Math.max(0,Math.min(XMAX,x))/XMAX*(W-pl-pr); },Y=function(v){ return pt+(H-pt-pb)*(1-v/top); };
+  var grid='';
+  for(var v=0;v<=top;v+=step) grid+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="gl'+(v?'':' z')+'"/><text x="'+(pl-6)+'" y="'+(Y(v)+3.5).toFixed(1)+'" text-anchor="end" class="ax">'+v+'</text>';
+  ['Nov','Dez','Jan','Feb','Mär'].forEach(function(m,i){ var x=X([17,47,78,109,137][i]); grid+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+pt+'" y2="'+(H-pb)+'" class="gl ncm"/><text x="'+(x+4).toFixed(1)+'" y="'+(H-pb+15)+'" class="ax">'+m+'</text>'; });
+  var path=function(C,end){ if(!C.length) return ''; var p='M'+X(0).toFixed(1)+' '+Y(0).toFixed(1); C.forEach(function(o){ p+='H'+X(o.x).toFixed(1)+'V'+Y(o.c).toFixed(1); }); if(end!=null) p+='H'+X(end).toFixed(1); return p; };
+  var dots=function(C,cls,lab){ return C.map(function(o){ return '<circle cx="'+X(o.x).toFixed(1)+'" cy="'+Y(o.c).toFixed(1)+'" r="3.2" class="'+cls+'"><title>'+h(lab+' · '+dm(o.d)+o.d.slice(0,4)+' '+o.pl+': +'+o.p+' Punkte'+(o.best?' (beste:r '+o.best.n+', '+o.best.rk+'.)':'')+' · total '+o.c)+'</title></circle>'; }).join(''); };
+  var endA=A.length?(live?xt:A[A.length-1].x):null,endB=B.length?(live?XMAX:B[B.length-1].x):null;
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" class="ncsvg" role="img" aria-label="Punkte SUI '+h(DISC[dc]||dc)+' über die Saison '+h(se)+' und '+h(pv)+'">'+grid+
+    (live?'<line x1="'+X(xt).toFixed(1)+'" x2="'+X(xt).toFixed(1)+'" y1="'+pt+'" y2="'+(H-pb)+'" class="nct"/>':'')+
+    '<path d="'+path(B,endB)+'" class="ncb"/>'+'<path d="'+path(A,endA)+'" class="nca"/>'+dots(B,'ncdb',pv)+dots(A,'ncda',se)+
+    ncLab(A.length?{x:X(endA)+5,y:Y(A[A.length-1].c)+4,v:A[A.length-1].c}:null,B.length?{x:X(endB)+5,y:Y(B[B.length-1].c)+4,v:B[B.length-1].c}:null)+'</svg>';
+  /* Kennzahlen: Stand heute vs. Vorsaison am gleichen Tag, sonst Saison vs. Vorsaison */
+  var a=A.length?A[A.length-1].c:0,b=live?ncAt(B,xt):(B.length?B[B.length-1].c:0),df=a-b;
+  var cmp=B.length?(df===0?'<span class="tcp eq">gleich</span>':'<span class="tcp '+(df>0?'up':'dn')+'">'+(df>0?'▲ ':'▼ ')+Math.abs(df)+'</span>'):'';
+  var tiles='<div class="nck"><div><b>'+a+(cmp?' '+cmp:'')+'</b><span>'+(live?'Stand heute':'Saison '+h(se))+'</span><small class="mu">'+A.length+' Rennen'+(cmp?' · Vergleich mit der Vorsaison'+(live?' am gleichen Tag':''):'')+'</small></div>'+
+    (B.length?'<div><b>'+b+'</b><span>'+(live?'Vorsaison am gleichen Tag':'Vorsaison '+h(pv))+'</span><small class="mu">'+(live?B.filter(function(o){ return o.x<=xt; }).length+' Rennen':B.length+' Rennen')+'</small></div>':'')+
+    (live&&B.length?'<div><b>'+B[B.length-1].c+'</b><span>Vorsaison total</span><small class="mu">'+B.length+' Rennen</small></div>':'')+'</div>';
+  return '<div class="ncd"><p class="h3">'+h(DISC[dc]||dc)+'</p><div class="ncb2">'+tiles+'<div class="ncw">'+svg+'</div></div></div>';
+}
+function ncCard(g,discs,se){
+  var half=discs.length>1&&window.innerWidth>=1100,parts=discs.map(function(dc){ return ncChart(g,dc,se,half); }).filter(Boolean);
+  if(!parts.length) return '';
+  return '<section class="card ncc"><div class="ch"><h2>Punkte-Verlauf über die Saison</h2><span class="h3v">Schweiz '+GN[g]+' · '+h(se)+' gegen '+h(ncPrev(se))+'</span></div>'+
+    (parts.length>1&&half?'<div class="pcg">'+parts.join('')+'</div>':parts.join(''))+
+    '<p class="spc-l"><span class="ncla"></span> '+h(se)+' <span class="nclb"></span> Vorsaison '+h(ncPrev(se))+' · Summe der Weltcup-Punkte aller Schweizer:innen in dieser Disziplin, pro Disziplin getrennt. Olympia und WM ohne Weltcup-Punkte nicht enthalten.</p></section>';
+}
+/* Karte im Reiter Analyse: direkt vor «Weltcup-Punkte pro Rennen» bzw. nach der Auswahl */
+if(typeof viewSpeed==='function'){ var _ncVS0=viewSpeed; viewSpeed=function(){
+  var html=_ncVS0.apply(this,arguments);
+  try{ if(!SP||typeof spState!=='function') return html; var st=spState(),tech=st.area==='tech';
+    var g=tech?st.tg:st.g,se=tech?st.tsea:st.season; if(!se||se==='all') se=spSeason(today());
+    var discs=tech?(st.td==='all'||!st.td?['GS','SL']:[st.td]):[st.sd||'DH'];
+    var card=ncCard(g,discs,se); if(!card) return html;
+    var i=html.indexOf('<section class="card ptc"');
+    if(i<0){ var j=html.indexOf('<section class="card spi"'); if(j<0) return html; var k=html.indexOf('</section>',j); if(k<0) return html; i=k+10; }
+    return html.slice(0,i)+card+html.slice(i);
+  }catch(e){ return html; } }; }
+
+/* ───── Abfahrtstraining → Rennen in der Vorschau Abfahrt ───── */
+/* Trainings dieses Events: FIS-Sektordaten (alle Nationen) oder FIS-Resultat (SUI + Top 3) */
+function trOfEv(ev){
+  var k=vkey(ev.name),out={};
+  (ev.races||[]).forEach(function(r){ if(r.kind==='T'&&(r.disc==='DHT'||r.disc==='DH')&&r.d) out[r.d]={d:r.d,x:!!r.x,rows:null}; });
+  if(SP) SP.races.forEach(function(r){ if(!r.tr||r.g!==ev.g||r.d<ev.frm||r.d>ev.to||vkey(r.pl)!==k) return; out[r.d]=out[r.d]||{d:r.d}; out[r.d].rows=r.rows.map(function(a){ return {n:a.n,nat:a.nat,rk:a.rk}; }); out[r.d].all=1; });
+  var F=(typeof LIVE!=='undefined'&&LIVE.fis)||{};
+  Object.keys(F).forEach(function(id){ var r=F[id]; if(!r||r.did!==ev.id||r.kind!=='res'||r.disc!=='DHT'||!r.d) return; out[r.d]=out[r.d]||{d:r.d}; if(!out[r.d].rows) out[r.d].rows=(r.rows||[]).map(function(a){ return {n:fisName(a.n),nat:a.nat,rk:a.rk||null}; }); });
+  return Object.keys(out).sort().map(function(d){ return out[d]; });
+}
+/* Früher hier und an allen Orten: von den Top 10 im letzten Training vor der Abfahrt – wie viele waren im Rennen in den Top 10? */
+function trHit(g,before){
+  var W={};
+  SP.races.forEach(function(r){ if(r.g!==g||r.d>=before) return; var key=vkey(r.pl)+'|'+r.season; var o=W[key]=W[key]||{k:vkey(r.pl),se:r.season,t:[],r:[]};
+    if(r.tr&&r.disc==='DH') o.t.push(r); else if(!r.tr&&r.disc==='DH') o.r.push(r); });
+  var L=[];
+  Object.keys(W).forEach(function(key){ var o=W[key]; if(!o.t.length||!o.r.length) return;
+    var race=o.r.sort(function(a,b){ return a.d<b.d?-1:1; })[0],tr=o.t.filter(function(t){ return t.d<race.d; }).sort(function(a,b){ return a.d<b.d?1:-1; })[0]; if(!tr) return;
+    var T10=tr.rows.filter(function(a){ return a.rk&&a.rk<=10; }).map(function(a){ return a.n; }); if(T10.length<8) return;
+    var R10={}; race.rows.forEach(function(a){ if(a.rk&&a.rk<=10) R10[a.n]=1; });
+    var hit=T10.filter(function(n){ return R10[n]; }).length;
+    L.push({k:o.k,se:o.se,d:race.d,hit:hit*10/T10.length}); });
+  return L;
+}
+function trBlock(ev){
+  if(!SP) return '';
+  var k=vkey(ev.name),T=trOfEv(ev),H=trHit(ev.g,ev.frm),here=H.filter(function(x){ return x.k===k; }).sort(function(a,b){ return a.d<b.d?-1:1; }),rest=H.filter(function(x){ return x.k!==k; });
+  var avg=function(L){ return L.length?L.reduce(function(s,x){ return s+x.hit; },0)/L.length:null; },ah=avg(here),ar=avg(rest);
+  /* Schweizer:innen mit Trainingsresultat, auf der Startliste der Abfahrt, falls vorhanden */
+  var done=T.filter(function(t){ return t.rows; }),tab='';
+  if(done.length){
+    var N={}; done.forEach(function(t){ t.rows.forEach(function(a){ if(a.nat==='SUI') N[a.n]=1; }); });
+    var names=Object.keys(N); if(typeof stFilter==='function') names=stFilter(ev,{DH:1},names);
+    var best=function(n){ var b=99; done.forEach(function(t){ t.rows.forEach(function(a){ if(a.n===n&&a.rk&&a.rk<b) b=a.rk; }); }); return b; };
+    names.sort(function(a,b){ return best(a)-best(b)||lnCmp(a,b); });
+    if(names.length) tab='<div class="tw"><table class="tbl trt"><thead><tr><th class="stick">Athlet:in</th>'+T.map(function(t,i){ return '<th class="num">'+(i+1)+'. Training <small class="mu">'+WD[pd(t.d).getDay()]+' '+dm(t.d)+'</small></th>'; }).join('')+'</tr></thead><tbody>'+
+      names.map(function(n){ return '<tr><td class="stick"><button type="button" class="lnk" data-act="spprof" data-v="'+h(n)+'" data-g="'+ev.g+'" data-s="all" data-d="DH">'+lnH(n)+'</button></td>'+
+        T.map(function(t){ if(t.x) return '<td class="num"><span class="mu">abgesagt</span></td>'; if(!t.rows) return '<td class="num"><span class="mu">–</span></td>';
+          var a=t.rows.filter(function(x){ return x.n===n; })[0]; return '<td class="num">'+(a&&a.rk?'<i class="rkb '+rkCls(a.rk)+'">'+a.rk+'</i>':a?'<i class="rkb dnf" title="nicht klassiert">×</i>':'<span class="mu" title="nicht gestartet">·</span>')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>';
+  }
+  var line='';
+  if(ah!=null&&ar!=null){
+    var d=ah-ar,v=Math.abs(d)<1?'<span class="tcp eq">wie an anderen Orten</span>':'<span class="tcp '+(d>0?'up':'dn')+'">'+(d>0?'Training sagt hier mehr':'Training sagt hier weniger')+'</span>';
+    line='<p class="trl"><b>Training → Rennen hier</b> Von den Top 10 im letzten Training waren im Rennen in den Top 10: <b>'+n1(ah)+' von 10</b> '+
+      '<span class="mu">('+here.map(function(x){ return x.d.slice(0,4)+': '+Math.round(x.hit); }).join(', ')+')</span> · an anderen Orten Ø '+n1(ar)+' '+v+'</p>';
+  }
+  if(!tab&&!line) return '';
+  /* mit Trainingsresultaten: Tabelle und Kennzahl nebeneinander (keine leere Fläche) */
+  if(tab&&ah!=null&&ar!=null){ var d2=ah-ar;
+    line='<div class="trk"><span class="trk-l">Training → Rennen hier</span><b>'+n1(ah)+'<small> von 10</small></b><span>Top 10 im letzten Training, die im Rennen Top 10 waren</span>'+
+      '<small class="mu">'+here.map(function(x){ return x.d.slice(0,4)+': '+Math.round(x.hit); }).join(' · ')+' · andere Orte Ø '+n1(ar)+'</small>'+
+      (Math.abs(d2)<1?'<span class="tcp eq">wie an anderen Orten</span>':'<span class="tcp '+(d2>0?'up':'dn')+'">'+(d2>0?'Training sagt hier mehr':'Training sagt hier weniger')+'</span>')+'</div>';
+    return '<p class="jvl">Abfahrtstraining <small class="mu">Ränge in den Trainings dieses Wochenendes</small></p><div class="trg">'+tab+line+'</div>'; }
+  return '<p class="jvl">Abfahrtstraining <small class="mu">'+(done.length?'Ränge in den Trainings dieses Wochenendes':'noch keine Trainingsresultate')+'</small></p>'+line+tab;
+}
+if(typeof vSpeedPart==='function'){ var _trVSP0=vSpeedPart; vSpeedPart=function(ev,k,prev,dc){
+  var html=_trVSP0.apply(this,arguments);
+  try{ if(!html||dc!=='DH') return html; var b=trBlock(ev); if(!b) return html;
+    var i=html.indexOf('<p class="jvl">Streckenprofil hier'); if(i<0) return html;
+    return html.slice(0,i)+b+html.slice(i);
+  }catch(e){ return html; } }; }
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
