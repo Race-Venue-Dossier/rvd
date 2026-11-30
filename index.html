@@ -1448,7 +1448,6 @@ button.ndc{cursor:pointer}button.ndc:hover{border-color:var(--red);color:var(--i
 .evcard:hover .evgo{color:var(--red)}
 .swc em .swu{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);margin-left:2px}
 .sl li{position:relative}
-.sl li.gbar::after{content:'';position:absolute;left:38px;bottom:2px;height:3px;width:calc((100% - 120px) * var(--g));min-width:3px;border-radius:2px;background:color-mix(in srgb,var(--ink-2) 28%,transparent)}
 .kst1{margin-bottom:6px}.kst1 .ksl{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));column-gap:28px}@media (max-width:640px){.kst1 .ksl{grid-template-columns:1fr}}
 .tbl.cndoff .cnd{display:none}.btn.sm{min-height:26px;padding:2px 9px;font-size:11.5px;margin-right:8px}
 
@@ -2760,7 +2759,7 @@ function suiList(x){
     if(a.s) return '<li class="out"><span class="rk">–</span><span class="nm">'+h(a.n)+'</span><span class="tm">'+h(STAT[a.s]||a.s)+'</span><span class="pp"></span></li>';
     var cls=a.r<=3?' r'+a.r:a.r<=10?' t10':a.r<=30?' t30':'';
     var g=a.r<=10?gp(a):null;
-    return '<li'+(g?' class="gbar" style="--g:'+Math.min(1,g/gmax).toFixed(3)+'" title="'+h(a.n+': '+a.d+' s auf die Siegerzeit')+'"':'')+'><span class="rk'+cls+'">'+a.r+'</span><span class="nm">'+h(a.n)+'</span><span class="tm" title="'+h(a.t)+'">'+h(a.d||a.t)+'</span><span class="pp">'+(a.p||'')+'</span></li>';
+    return '<li'+(g?' title="'+h(a.n+': '+a.d+' s auf die Siegerzeit')+'"':'')+'><span class="rk'+cls+'">'+a.r+'</span><span class="nm">'+h(a.n)+'</span><span class="tm" title="'+h(a.t)+'">'+h(a.d||a.t)+'</span><span class="pp">'+(a.p||'')+'</span></li>';
   }).join('')+'</ol>';
 }
 function natChart(x){
