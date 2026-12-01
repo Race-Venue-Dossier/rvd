@@ -6360,6 +6360,20 @@ if(typeof sectorCard==='function'){ var _sC0=sectorCard; sectorCard=function(r){
     var p='<p class="spc-l spmiss"><b>Ohne Zwischenzeiten in der FIS-PDF:</b> '+r.miss.map(function(a){ return a.r+'. '+flag(a.nat||'')+' '+h(a.n)+' <span class="mu">'+(a.r===1?h(a.t):(a.d||''))+'</span>'; }).join(' · ')+'. Rückstand im Ziel auf die Siegerzeit laut FIS-Resultat.</p>';
     var i=html.lastIndexOf('</div>'); return i<0?html+p:html.slice(0,i)+p+html.slice(i);
   }catch(e){ return html; } }; }
+/* ───── Weltcup-Punkte der laufenden Saison (Vonsie, 01.12.2026): Resultate aller gefahrenen Rennen aus data/bib.enc
+   (Abgleich speichert Rang jeder Fahrerin, jedes Fahrers), solange die Rennen noch nicht in den Basisdaten stehen. ───── */
+if(typeof vPtsRaces==='function'){ var _vPR0=vPtsRaces; vPtsRaces=function(g,disc,seasons){
+  var R=_vPR0.apply(this,arguments);
+  try{ if(typeof bibLoad==='function') bibLoad(); if(typeof BIBD==='undefined'||!BIBD||BIBD.none||!BIBD.r) return R;
+    var have={}; R.forEach(function(r){ have[r.d]=1; });
+    Object.keys(BIBD.r).forEach(function(id){ var b=BIBD.r[id]; if(!b||b.g!==g||b.disc!==disc||!b.d||have[b.d]||seasons.indexOf(spSeason(b.d))<0) return;
+      var e=S.events.filter(function(x){ return x.id===b.id; })[0]; if(e&&(e.cat==='OWG'||e.cat==='WSC'||e.cat==='kalender')) return;
+      var lim=e&&e.cat==='WCF'?15:30; have[b.d]=1;
+      R.push({d:b.d,pl:e?e.name.replace(/\s*\/.*$/,'').replace(/\s*\(TBC\)/,''):String(b.pl||''),ev:e?e.id:null,
+        a:(b.rows||[]).filter(function(x){ return x[3]==='SUI'&&x[1]&&x[1]<=lim; }).map(function(x){ return {n:fisName(x[4]),p:WCP[x[1]-1],rk:x[1]}; })}); });
+    R.sort(function(a,b){ return a.d<b.d?-1:1; });
+  }catch(e){}
+  return R; }; }
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
