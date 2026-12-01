@@ -136,8 +136,20 @@ def sec_parse(path):
         out.append(dict(r=a['r'], bib=a['bib'], n=a['n'], nat=a['nat'], fin=a['fin'], sec=sec,
                         sp=[a['sp'].get(k, (None, None))[0] for k in range(1, n + 2)]))
     # Rang 1 im Block-Muster nicht erkannt? Ränge zählen, die fehlen (Vonsie, 01.12.2026)
-    seen = {a['r'] for a in rows}; miss = [r for r in range(1, min(10, max(seen or [0])) + 1) if r not in seen]
-    if miss: drop.append('Ränge ohne Block: %s' % miss)
+    cnt = {}
+    for a in rows: cnt[a['r']] = cnt.get(a['r'], 0) + 1
+    seen = {r + j for r, c in cnt.items() for j in range(c)}   # Gleichstand: Rang danach entfällt
+    miss = [r for r in range(1, min(30, max(seen or [0])) + 1) if r not in seen]
+    if miss:
+        drop.append('Ränge ohne Block: %s' % miss)
+        # Fehlersuche: Zeilen rund um den fehlenden Rang zeigen (nur die ersten drei)
+        for page in doc:
+            t = page.get_text()
+            if 'PERFORMANCE ANALYSIS BY RANK' not in t: continue
+            L = [l.strip() for l in t.split('\n') if l.strip()]
+            for r in miss[:3]:
+                hits = [i for i, l in enumerate(L) if l == str(r)][:2]
+                for i in hits: drop.append('Rang %d S.%d Zeilen: %s' % (r, page.number + 1, ' | '.join(L[max(0, i - 2):i + 7])[:300]))
     meta.update(n=n + 1, ath=out, drop=drop)
     return meta
 
@@ -319,7 +331,7 @@ def main():
                 m = sec_parse(p)
                 if not m or not m['ath']:
                     note('%s %s: noch keine Analyse im PDF (%s)' % (rid, t['disc'], pdfinfo(p))); continue
-                for x in m.get('drop', [])[:12]: note('%s verworfen: %s' % (rid, x))
+                for x in m.get('drop', [])[:20]: note('%s verworfen: %s' % (rid, x))
                 r = speed_race(rid, m, B)
                 if t.get('pl'): r['pl'] = t['pl']
                 res['races'].append(r)

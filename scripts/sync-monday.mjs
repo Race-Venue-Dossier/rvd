@@ -321,7 +321,10 @@ if (REDO.length && !process.env.FIS_TEST && (await robotsOk('/DB/general/'))) {
       const u = (at.match(/data-link="([^"]+)"/) || at.match(/href="([^"]+\.pdf[^"]*)"/i) || [])[1];
       if (u && /Analysis/i.test(lab)) { url = ent(u); break; }
     }
-    if (!url) { miss.push(t.rid); continue; }
+    if (!url) { miss.push(t.rid);
+      const cand = [...html.matchAll(/<a\b[^>]*>/gi)].map(m => m[0]).filter(a => /pdf|download|analysis/i.test(a)).slice(0, 6);
+      console.log('::notice title=FIS-Nachauswertung::' + t.rid + ' ohne Analysis-Link (' + html.length + ' Zeichen): ' + (cand.join(' ').replace(/\s+/g, ' ').slice(0, 900) || 'keine Download-Links'));
+      continue; }
     FIS_PDF.push({ ...t, url: url.startsWith('http') ? url : 'https://www.fis-ski.com' + url, redo: 1 }); ok++;
   }
   console.log('::notice title=FIS-Nachauswertung::' + ok + ' von ' + REDO.length + ' PDFs gefunden' + (miss.length ? ' · ohne PDF: ' + miss.slice(0, 20).join(', ') : ''));
