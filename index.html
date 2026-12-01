@@ -6427,15 +6427,30 @@ function spResOf(r){
     var dx=x.disc==='DHT'?'DH':x.disc; if(dx!==r.disc||(!!r.tr)!==(x.kind==='T'||x.disc==='DHT')) return; hit=x.res; }); });
   return hit;
 }
+function spFmt(t){ var m=Math.floor(t/60),x=(t-m*60).toFixed(2); return m?m+':'+(x<10?'0':'')+x:x; }
 function spFixBf(R){
-  (R||[]).forEach(function(r){ if(!r||r._bfx||!r.rows||!r.rows.length) return; var res=spResOf(r); if(!res) return; r._bfx=1;
+  (R||[]).forEach(function(r){ if(!r||r._bfx||!r.rows||!r.rows.length) return; var res=spResOf(r)||(r.p&&r.p.length?{top:[]}:null); if(!res) return; r._bfx=1;
     var w=res.top.filter(function(a){ return a.r===1; })[0],W=w?spTsec(w.t):null;
     if(W&&W<r.bf-0.005){ r.bf0=r.bf; r.bf=W; r.rows.forEach(function(a){ if(a.fin!=null) a.fp=(a.fin-W)/W*100; }); }
     var have={}; r.rows.forEach(function(a){ have[snorm(a.n)]=1; });
-    var M=[],seen={}; res.top.concat((res.sui||[]).map(function(a){ return Object.assign({nat:'SUI'},a); })).forEach(function(a){ var k=snorm(a.n); if(!a.r||have[k]||seen[k]) return; seen[k]=1; if(a.r<=5||a.nat==='SUI') M.push(a); });
+    var M=[],seen={};
+    /* Neuauswertung (v2): Personen mit fehlender Zwischenzeit stehen in r.p, Endzeit bekannt */
+    (r.p||[]).forEach(function(a){ var k=snorm(a[0]); if(have[k]||seen[k]) return; seen[k]=1; var d=a[3]-r.bf;
+      M.push({r:a[2],n:a[0],nat:a[1],t:spFmt(a[3]),d:d<0.005?'':'+'+d.toFixed(2)}); }); res.top.concat((res.sui||[]).map(function(a){ return Object.assign({nat:'SUI'},a); })).forEach(function(a){ var k=snorm(a.n); if(!a.r||have[k]||seen[k]) return; seen[k]=1; if(a.r<=5||a.nat==='SUI') M.push(a); });
     if(M.length) r.miss=M.sort(function(a,b){ return a.r-b.r; }); });
 }
 if(typeof spPrep==='function'){ var _spP0=spPrep; spPrep=function(j){ var o=_spP0.apply(this,arguments); try{ spFixBf(o&&o.races); }catch(e){} return o; }; }
+/* Neuauswertungen der Action (v2, z. B. nach Parser-Korrektur) ersetzen gleichnamige Rennen und Läufe der Basisdaten */
+if(typeof spMergeSec==='function'){ var _sMS0=spMergeSec; spMergeSec=function(){
+  var o=_sMS0.apply(this,arguments);
+  try{ if(!SP||!SPSEC) return o; var ch=0;
+    var rep=function(L,K,key){ var M={}; (K||[]).forEach(function(r){ if(r.v>=2) M[key(r)]=r; });
+      return (L||[]).map(function(r){ var n=M[key(r)]; if(!n||r===n||r.v>=2) return r; ch++; return n.rows?n:spPrep({races:[n],ts:[]}).races[0]; }); };
+    SP.races=rep(SP.races,SPSEC.races,function(r){ return r.id; });
+    SP.ts=rep(SP.ts,SPSEC.ts,function(r){ return r.id+'|'+r.run; });
+    if(ch){ if(typeof TSR!=='undefined') TSR=null; if(typeof VRID!=='undefined') VRID=null; if(typeof render==='function') render(); }
+  }catch(e){}
+  return o; }; }
 if(typeof sectorCard==='function'){ var _sC0=sectorCard; sectorCard=function(r){
   var html=_sC0.apply(this,arguments);
   try{ if(!html||!r||TECD[r.disc]) return html; if(!r._bfx){ spFixBf([r]); html=_sC0.apply(this,arguments); }

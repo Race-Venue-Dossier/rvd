@@ -119,8 +119,8 @@ def sec_parse(path):
     out = []; drop = []
     for a in rows:
         if 'fin' not in a: drop.append('%s %s: keine Endzeit' % (a['r'], a['n'])); continue
+        # Fehlende Zwischenzeit in der FIS-PDF (Zeitmessung): Person bleibt drin, nur dieser Sektor leer (Vonsie, 01.12.2026)
         sec = []
-        ok = True
         for k in range(1, n + 2):
             if k == 1:
                 v = a['ints'].get(1)
@@ -128,13 +128,21 @@ def sec_parse(path):
                 v = a['parts'].get('I%d-I%d' % (k - 1, k))
             else:
                 v = a['parts'].get('I%d-Fin' % n)
-            if not v or v[0] is None: ok = False; break
-            sec.append([v[0], v[1]])
-        if not ok: drop.append('%s %s: Sektor %d fehlt (ints %s, parts %s)' % (a['r'], a['n'], len(sec) + 1, sorted(a['ints']), sorted(a['parts']))); continue
-        # Plausibilitaet: Summe Sektoren = Endzeit
-        if abs(sum(x[0] for x in sec) - a['fin']) > 0.05: drop.append('%s %s: Summe %.2f statt %.2f' % (a['r'], a['n'], sum(x[0] for x in sec), a['fin'])); continue
-        out.append(dict(r=a['r'], bib=a['bib'], n=a['n'], nat=a['nat'], fin=a['fin'], sec=sec,
+            if not v and k > 1:
+                a0 = a['ints'].get(k - 1); a1 = a['ints'].get(k) if k <= n else (a['fin'], None)
+                if a0 and a1: v = (round(a1[0] - a0[0], 2), None)
+            sec.append([v[0], v[1]] if v and v[0] is not None else None)
+        full = all(sec)
+        if full and abs(sum(x[0] for x in sec) - a['fin']) > 0.05:
+            drop.append('%s %s: Summe %.2f statt %.2f' % (a['r'], a['n'], sum(x[0] for x in sec), a['fin'])); continue
+        if not full: drop.append('%s %s: ohne Sektor %s (bleibt mit Endzeit)' % (a['r'], a['n'], [k + 1 for k, x in enumerate(sec) if not x]))
+        out.append(dict(r=a['r'], bib=a['bib'], n=a['n'], nat=a['nat'], fin=a['fin'], sec=sec, part=not full,
                         sp=[a['sp'].get(k, (None, None))[0] for k in range(1, n + 2)]))
+    # fehlende Abschnittsränge (aus Zwischenzeiten gerechnet) selbst bestimmen
+    for k in range(n + 1):
+        V = [a['sec'][k][0] for a in out if a['sec'][k]]
+        for a in out:
+            if a['sec'][k] and a['sec'][k][1] is None: a['sec'][k][1] = 1 + sum(1 for v in V if v < a['sec'][k][0] - 1e-9)
     # Rang 1 im Block-Muster nicht erkannt? Ränge zählen, die fehlen (Vonsie, 01.12.2026)
     cnt = {}
     for a in rows: cnt[a['r']] = cnt.get(a['r'], 0) + 1
@@ -226,11 +234,12 @@ def speed_race(rid, m, B):
     st = c['sec'] if c and len(c['sec']) == n else None
     best = []
     for k in range(n):
-        b = min(ath, key=lambda a: a['sec'][k][0])
-        best.append([b['sec'][k][0], nice(b['n']), b['nat']])
+        b = min((a for a in ath if a['sec'][k]), key=lambda a: a['sec'][k][0], default=None)
+        best.append([b['sec'][k][0], nice(b['n']), b['nat']] if b else [None, '', ''])
     bf = min(a['fin'] for a in ath)
-    A = [[nice(a['n']), a['nat'], a['r'], a['fin'], [round(a['sec'][k][0] - best[k][0], 2) for k in range(n)], [a['sec'][k][1] for k in range(n)]]
-         for a in sorted(ath, key=lambda a: a['r'])]
+    row = lambda a: [nice(a['n']), a['nat'], a['r'], a['fin'], [round(a['sec'][k][0] - best[k][0], 2) if a['sec'][k] and best[k][0] is not None else None for k in range(n)], [a['sec'][k][1] if a['sec'][k] else None for k in range(n)]]
+    A = [row(a) for a in sorted(ath, key=lambda a: a['r']) if not a['part']]
+    P = [row(a) for a in sorted(ath, key=lambda a: a['r']) if a['part'] and (a['r'] <= 30 or a['nat'] == 'SUI')]
     cc = {}
     if c:
         for k in ('air', 'snow', 'rh'):
@@ -241,7 +250,7 @@ def speed_race(rid, m, B):
     pl = re.sub(r'\s*\(.*\)$', '', m['place'])
     tn = re.search(r'(\d)(?:ST|ND|RD|TH) TRAINING', m['hdr'])
     lab = ('Abfahrt' if disc == 'DH' else 'Super-G') + (' Training' + (' ' + tn.group(1) if tn else '') if m['tr'] else '')
-    return dict(id=int(rid), d=m['date'], g=m['g'], disc=disc, tr=m['tr'], pl=pl, lab=lab, n=n, st=st, c=cc, best=best, bf=bf, a=A, auto=1)
+    return dict(id=int(rid), d=m['date'], g=m['g'], disc=disc, tr=m['tr'], pl=pl, lab=lab, n=n, st=st, c=cc, best=best, bf=bf, a=A, p=P, v=2, auto=1)
 
 
 def tech_runs(rid, meta, ath):
@@ -259,23 +268,26 @@ def tech_runs(rid, meta, ath):
                 if not v and k > 1:
                     a0 = o['ints'].get(k - 1); a1 = o['ints'].get(k) if k <= n else o.get('fin')
                     if a0 and a1: v = [round(a1[0] - a0[0], 2), None]
-                if not v: sec = None; break
-                sec.append(v)
-            if not sec or abs(sum(x[0] for x in sec) - o['fin'][0]) > 0.05: continue
-            rows.append([nice(a['n']), a['nat'], o['fin'][1], o['fin'][0], sec])
+                sec.append(list(v) if v else None)   # fehlende Zwischenzeit: Person bleibt mit Endzeit drin (01.12.2026)
+            full = all(sec)
+            if full and abs(sum(x[0] for x in sec) - o['fin'][0]) > 0.05: continue
+            rows.append([nice(a['n']), a['nat'], o['fin'][1], o['fin'][0], sec, not full])
         if not rows: continue
         rows.sort(key=lambda x: (x[2], x[3]))
         for k in range(n + 1):   # fehlende Abschnittsränge selbst bestimmen
-            if any(x[4][k][1] is None for x in rows):
-                srt = sorted(rows, key=lambda x: x[4][k][0])
-                for x in rows: x[4][k] = [x[4][k][0], 1 + sum(1 for y in srt if y[4][k][0] < x[4][k][0] - 1e-9)]
+            if any(x[4][k] and x[4][k][1] is None for x in rows):
+                V = [x[4][k][0] for x in rows if x[4][k]]
+                for x in rows:
+                    if x[4][k]: x[4][k] = [x[4][k][0], 1 + sum(1 for v in V if v < x[4][k][0] - 1e-9)]
         best = []
         for k in range(n + 1):
-            b = min(rows, key=lambda x: x[4][k][0]); best.append([b[4][k][0], b[0], b[1]])
+            b = min((x for x in rows if x[4][k]), key=lambda x: x[4][k][0], default=None); best.append([b[4][k][0], b[0], b[1]] if b else [None, '', ''])
         bf = min(x[3] for x in rows)
-        a2 = [[x[0], x[1], x[2], x[3], [round(x[4][k][0] - best[k][0], 2) for k in range(n + 1)], [x[4][k][1] for k in range(n + 1)]] for x in rows if x[2] <= 30 or x[1] == 'SUI']
+        rw = lambda x: [x[0], x[1], x[2], x[3], [round(x[4][k][0] - best[k][0], 2) if x[4][k] and best[k][0] is not None else None for k in range(n + 1)], [x[4][k][1] if x[4][k] else None for k in range(n + 1)]]
+        a2 = [rw(x) for x in rows if not x[5] and (x[2] <= 30 or x[1] == 'SUI')]
+        p2 = [rw(x) for x in rows if x[5] and (x[2] <= 30 or x[1] == 'SUI')]
         out.append(dict(id=int(rid), d=meta['d'], g=meta['g'], disc=meta['disc'], run=rn, pl=meta['pl'], lab=DISCN[meta['disc']] + ' · ' + str(rn) + '. Lauf',
-                        n=n + 1, best=best, bf=bf, a=a2, auto=1))
+                        n=n + 1, best=best, bf=bf, a=a2, p=p2, v=2, auto=1))
     return out
 
 
