@@ -6555,6 +6555,15 @@ if(typeof vPtsRaces==='function'){ var _vPR0=vPtsRaces; vPtsRaces=function(g,dis
   }catch(e){}
   return R; }; }
 
+/* Event-Kopf: Trainingsresultate als Chips entfernt – stehen in der Karte «Training» der Vorschau (Vonsie, 03.12.2026) */
+if(typeof fisLine==='function'){ var _fLT0=fisLine; fisLine=function(ev){
+  var html=_fLT0.apply(this,arguments);
+  try{ if(!html) return html;
+    html=html.replace(/<span class="fisc"><b>Training [^<]*<\/b> (?:<span class="mu">[^<]*<\/span>|(?:(?!<\/span>)[\s\S])*)<\/span>/g,'');
+    html=html.replace(/<div class="fisr"><\/div>/g,'').replace(/<div class="fisr"><small class="mu">live von der FIS<\/small><\/div>/g,'');
+  }catch(e){}
+  return html; }; }
+
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
   if(html.replace(/<[^>]*>/g,'').trim()||/<(img|iframe|svg|canvas|table|video)\b/i.test(html)) return html;

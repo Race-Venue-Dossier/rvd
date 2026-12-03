@@ -307,6 +307,23 @@ if (!process.env.FIS_TEST && !REDO.length) {
         else console.log('::warning title=FIS-Kalender::zu wenig gefunden (' + c.evs.length + ' Events, ' + nr + ' Rennen), alter Stand bleibt');
       }
     } catch (e) { console.log('FIS-Kalender übersprungen: ' + String(e).slice(0, 120)); }
+  } else {
+    // Renntage (gestern bis übermorgen): diese Events bei jedem Lauf neu lesen, damit Absagen und Startzeiten sofort stimmen (Vonsie, 03.12.2026)
+    try {
+      const t0 = new Date(Date.now() - 864e5).toISOString().slice(0, 10), t1 = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
+      const near = old.evs.filter(e => e.races.some(r => r.d >= t0 && r.d <= t1)).slice(0, 6);
+      if (near.length && await robotsOk('/DB/')) {
+        let ch = 0;
+        for (const e of near) {
+          await new Promise(r => setTimeout(r, 700));
+          const n = await calEvent(e.eid, old.season).catch(() => null);
+          if (!n || !n.races.length) continue;
+          const by = Object.fromEntries(n.races.map(r => [r.id, r]));
+          e.races = e.races.map(r => { const x = by[r.id]; if (!x) return r; const { t, ...y } = x; if (y.x !== r.x || JSON.stringify(y.tm || []) !== JSON.stringify(r.tm || [])) { ch++; if (y.x && !r.x) console.log('::notice title=FIS-Kalender::' + e.place + ' ' + r.d + ' ' + r.disc + ' abgesagt'); } return { ...r, ...y }; });
+        }
+        if (ch) { old.atx = new Date().toISOString(); fs.writeFileSync('data/cal.json', JSON.stringify(old)); console.log('FIS-Kalender Renntage: ' + ch + ' Änderungen'); }
+      }
+    } catch (e) { console.log('FIS-Kalender Renntage übersprungen: ' + String(e).slice(0, 120)); }
   }
 }
 if (!process.env.FIS_TEST && !REDO.length) { try { if (await robotsOk('/DB/general/')) await bibSync(false); } catch (e) { console.log('Startnummern übersprungen: ' + String(e).slice(0, 120)); } }
