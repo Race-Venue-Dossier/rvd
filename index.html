@@ -3285,7 +3285,7 @@ function dayBar(ev){
       wx='<span class="dbw" title="'+h(c[2]+' · Böen '+rr(D.wind_gusts_10m_max[wi])+' km/h')+'">'+wxI(c[1])+'<b>'+rr(D.temperature_2m_min[wi])+'° / '+rr(D.temperature_2m_max[wi])+'°</b><i>'+(sn>=0.5?n1(sn)+' cm Neuschnee':pr>=0.5?n1(pr)+' mm':h(c[2]))+' · '+rr(D.wind_gusts_10m_max[wi])+' km/h</i></span>'; }
     var rows=R.map(function(r){ var tm=r.tm&&r.tm.length&&!r.x?r.tm:null;
       return '<span class="dbn'+(r.x?' x':'')+'">'+h(DISC[r.disc]||r.disc)+(r.x?' <small>abgesagt</small>':'')+'</span>'+
-        (tm?'<span class="dbt"><b>'+tm.map(h).join(' / ')+'</b>'+(anyCh?'<i>CH '+tm.map(function(x){ return h(tzCh(r.d,x,tz)||''); }).join(' / ')+'</i>':'')+'</span>'+(d===t?stSpan(ev,r):''):hasTm?'<span class="dbt mu es">Startzeit offen</span>':''); }).join('');
+        (tm?'<span class="dbt"><b>'+tm.map(h).join(' / ')+'</b>'+(anyCh?'<i>CH '+tm.map(function(x){ return h(tzCh(r.d,x,tz)||''); }).join(' / ')+'</i>':'')+'</span>'+(d===t?stSpan(ev,r):''):hasTm&&!r.x?'<span class="dbt mu es">Startzeit offen</span>':''); }).join('');   /* abgesagt: keine «Startzeit offen» (Vonsie, 03.12.2026) */
     return '<div class="dbr'+(d===t?' now':'')+'"><span class="dbd"><small>'+WD[pd(d).getDay()]+'</small><b>'+dm(d)+'</b></span><span class="dbrs'+(hasTm?'':' nt')+'">'+rows+'</span>'+wx+'</div>'; }).join('')+'</div>'+(hasTm?'':'<p class="dbnote es">Startzeiten noch offen: sie erscheinen, sobald die FIS sie im Kalender veröffentlicht.</p>');   /* «Startzeit offen» nur einmal statt pro Renntag (Vonsie, 30.11.2026) */
 }
 
