@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kurssetzungs-PDFs (Gate-to-Gate-Format) aus monday auswerten: Tore mit Distanz, Versatz, Gefälle, Winkel und Lage im Plan.
+"""Kurssetzungs-PDFs (Gate-to-Gate-Format, dazu der Kurssetzung-Export, siehe parse2) aus monday auswerten: Tore mit Distanz, Versatz, Gefälle, Winkel und Lage im Plan.
 
 Eingabe:  kspdf/todo.json  [{id, d, disc}]  und  kspdf/<id>.pdf   (von scripts/ks.mjs vorbereitet)
 Ausgabe:  kspdf/out.json   {id: {gates:[[typ, distanz, versatz, gefälle, winkel, x, y, farbe], ...], fin:[distanz, gefälle, x, y]} | {err:"…"}}
@@ -69,9 +69,157 @@ def plan(page):
     return mk, se
 
 
+"""Zweites Format (Kurssetzung-Export mit jsPDF, ab Beaver Creek 08.12.2026): eine Seite, Tabelle
+Tor | Distanz | Offset | Winkel | Gefälle | ∆ Gefälle ohne Tortyp; Distanz und Gefälle gelten bis zum NÄCHSTEN Tor,
+Offset und Winkel (räumlicher Winkel inkl. Gefällewechsel, ohne Vorzeichen) beim Tor selbst. Der Plan ist ein Satellitenbild
+mit eingebrannten Markern, eingefärbt nach Winkel (Legende «Drehwinkel», grau = kein Wert). Lage: Tor 1 und 2 über die Farbe
+suchen, dann Tor für Tor aus Distanz und Winkel vorhersagen, die Richtung (links/rechts) entscheidet die Markerfarbe."""
+DASH = ('–', '-', '—')
+
+
+def table2(page):
+    L = lines(page); hd = None
+    for r in L:
+        if 'Distanz' in r and 'Offset' in r and 'Winkel' in r and 'Gefälle' in r:
+            hd = [w for w in r if w in ('Distanz', 'Offset', 'Winkel', 'Gefälle')]; break
+    if not hd: return None
+    col = {}
+    for i, k in enumerate(hd): col.setdefault(k, i)   # «∆ Gefälle» zählt nicht
+    rows = {}
+    for r in L:
+        if len(r) < 5 or not re.fullmatch(r'\d+', r[0]) or not all(isnum(x) or x in DASH for x in r[1:]): continue
+        rows.setdefault(int(r[0]), [num(x) if isnum(x) else None for x in r[1:]])
+    n = sorted(rows)
+    if len(n) < 5 or n != list(range(1, len(n) + 1)): return None
+    return [{k: (rows[i][j] if j < len(rows[i]) else None) for k, j in col.items()} for i in n]
+
+
+def ramp(page):
+    """Legende «Drehwinkel»: Farben links→rechts, Wert links/rechts, Farbe «kein Wert»."""
+    ws = page.get_text('words'); lab = [w for w in ws if w[4] == 'Drehwinkel']
+    if not lab: return None
+    y0 = lab[0][3]; dr = page.get_drawings()
+    cols = [d['fill'] for d in sorted((d for d in dr if d['type'] == 'f' and d.get('fill') and len(d['items']) == 1 and d['items'][0][0] == 're'
+            and 0 < d['rect'].y0 - y0 < 20 and d['rect'].width < 6), key=lambda d: d['rect'].x0)]
+    vals = sorted([w for w in ws if isnum(w[4]) and 0 < w[1] - y0 < 30], key=lambda w: w[0])
+    grey = [d['fill'] for d in dr if d['type'] == 'f' and d.get('fill') and d['items'][0][0] == 'c' and abs(d['rect'].y0 - y0) < 25]
+    if len(cols) < 10 or len(vals) < 2: return None
+    return cols, num(vals[0][4]), num(vals[-1][4]), (grey[0] if grey else (0.6, 0.65, 0.68))
+
+
+def plan2(page, T, sc=6):
+    """Torlage in Pixeln (Liste über alle Tore) und Massstab px/m, oder None."""
+    rg = ramp(page); ims = [r for im in page.get_images() for r in page.get_image_rects(im[0])]
+    if not rg or not ims: return None
+    cols, a0, a1, grey = rg
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(sc, sc), clip=max(ims, key=lambda r: r.width * r.height), alpha=False)
+    W, H, n, S = pix.width, pix.height, pix.n, pix.samples
+    def px(x, y):
+        x = int(x); y = int(y)
+        if x < 0 or y < 0 or x >= W or y >= H: return None
+        o = (y * W + x) * n; return (S[o] / 255, S[o + 1] / 255, S[o + 2] / 255)
+    R = 1.25 * sc   # Markerradius in Pixel
+    pts = [(0, 0)] + [(R * 0.45 * math.cos(k * math.pi / 3), R * 0.45 * math.sin(k * math.pi / 3)) for k in range(6)]
+    ring = [((R + 0.15 * sc) * math.cos(k * math.pi / 6), (R + 0.15 * sc) * math.sin(k * math.pi / 6)) for k in range(12)]
+    def score(x, y, E):   # klein = Markerfarbe innen, heller Rand
+        s = w = 0
+        for dx, dy in pts:
+            c = px(x + dx, y + dy)
+            if c is None: return 9
+            s += math.dist(c, E)
+        for dx, dy in ring:
+            c = px(x + dx, y + dy)
+            if c is None: return 9
+            w += 1 - min(c)
+        return s / len(pts) + 0.3 * w / len(ring)
+    def near(x, y, E, win):
+        """Marker der Farbe E nahe (x, y): Schwerpunkt des nächsten Farbflecks, sonst bester Punkt im Fenster."""
+        r = win + int(R); hit = set()
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                c = px(x + dx, y + dy)
+                if c is not None and math.dist(c, E) < 0.07: hit.add((x + dx, y + dy))
+        if hit:
+            st = [min(hit, key=lambda q: math.dist(q, (x, y)))]
+            if math.dist(st[0], (x, y)) <= win + R * 0.5:
+                blob = set(st); hit -= blob
+                while st:
+                    a, b = st.pop()
+                    for q in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                        if q in hit: hit.discard(q); blob.add(q); st.append(q)
+                if len(blob) > 0.4 * math.pi * R * R:
+                    cx = sum(q[0] for q in blob) / len(blob); cy = sum(q[1] for q in blob) / len(blob)
+                    return (score(cx, cy, E) * 0.5, cx, cy)
+        b = (9, x, y)
+        for dy in range(-win, win + 1):
+            for dx in range(-win, win + 1):
+                s = score(x + dx, y + dy, E) + 0.006 * math.hypot(dx, dy)
+                if s < b[0]: b = (s, x + dx, y + dy)
+        return b
+    N = len(T)
+    hd = [None if T[i]['Distanz'] is None else T[i]['Distanz'] * math.cos(math.atan((T[i]['Gefälle'] or 0) / 100)) for i in range(N)]
+    if any(v is None for v in hd[:-1]): return None
+    E = [grey if T[i]['Winkel'] is None else cols[round(min(1, max(0, (T[i]['Winkel'] - a0) / ((a1 - a0) or 1))) * (len(cols) - 1))] for i in range(N)]
+    seen = []   # Tor 1: Flecken in seiner Farbe
+    for y in range(0, H, 2):
+        for x in range(0, W, 2):
+            if math.dist(px(x, y), E[0]) < 0.08 and not any(abs(x - a) < 2 * R and abs(y - b) < 2 * R for a, b in seen):
+                s, bx, by = near(x, y, E[0], 3)
+                if s < 0.15: seen.append((bx, by))
+    best = None
+    for g1 in seen:
+        c2, tried = [], []   # Tor 2: Flecken in seiner Farbe, nächste zuerst (Massstab noch offen)
+        for y in range(0, H, 2):
+            for x in range(0, W, 2):
+                if math.dist(px(x, y), E[1]) < 0.06 and math.dist((x, y), g1) > 3 * R: c2.append((x, y))
+        for x, y in sorted(c2, key=lambda q: math.dist(q, g1)):
+            if any(math.dist((x, y), t) < R for t in tried): continue
+            tried.append((x, y))
+            if len(tried) > 40: break
+            s2, x2, y2 = near(x, y, E[1], 3)
+            if s2 > 0.15: continue
+            P, tot, sg = [g1, (x2, y2)], s2, [None, None]
+            for i in range(1, N - 1):
+                k = sum(math.dist(P[j], P[j + 1]) for j in range(i)) / sum(hd[:i])
+                hdg = math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0])
+                p1, p2 = math.atan((T[i - 1]['Gefälle'] or 0) / 100), math.atan((T[i]['Gefälle'] or 0) / 100)
+                ch = (math.cos(math.radians(T[i]['Winkel'] or 0)) - math.sin(p1) * math.sin(p2)) / (math.cos(p1) * math.cos(p2))
+                a = math.acos(max(-1, min(1, ch)))   # waagrechter Anteil des Winkels
+                o = min(near(round(P[i][0] + k * hd[i] * math.cos(hdg + d * a)), round(P[i][1] + k * hd[i] * math.sin(hdg + d * a)), E[i + 1], 8) + (d,) for d in (1, -1))
+                if o[0] > 0.25: break
+                P.append((o[1], o[2])); tot += o[0]; sg.append(o[3])
+            if len(P) == N and (best is None or tot < best[0]): best = (tot, P, k, sg + [None])
+    return best and {'P': best[1], 'k': best[2], 'sg': best[3]}
+
+
+def parse2(doc):
+    for page in doc:
+        T = table2(page)
+        if not T: continue
+        pl = plan2(page, T)
+        if not pl: return {'err': 'Plan passt nicht zur Tabelle'}
+        P, k = pl['P'], pl['k']
+        # Meter, Tor 1 bei 0/0, gedreht: letztes Tor gerade talwärts (+y), nicht gespiegelt
+        e = (P[-1][0] - P[0][0], P[-1][1] - P[0][1]); r = math.atan2(e[0], e[1])
+        M = [(((q[0] - P[0][0]) * math.cos(r) - (q[1] - P[0][1]) * math.sin(r)) / k, ((q[0] - P[0][0]) * math.sin(r) + (q[1] - P[0][1]) * math.cos(r)) / k) for q in P]
+        gates = []
+        for i, t in enumerate(T):
+            a = t['Winkel']
+            if a is not None and 0 < i < len(T) - 1:   # Vorzeichen wie im Gate-to-Gate-Format: Drehsinn im Plan
+                v1 = (M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]); v2 = (M[i + 1][0] - M[i][0], M[i + 1][1] - M[i][1])
+                a = a if v1[0] * v2[1] - v1[1] * v2[0] >= 0 else -a
+            pv = T[i - 1] if i else {}
+            r0 = lambda v: None if v is None else float(round(v))   # Gefälle und Winkel ganzzahlig wie im Gate-to-Gate-Format
+            gates.append([0, pv.get('Distanz'), t['Offset'], r0(pv.get('Gefälle')), r0(a), round(M[i][0], 1), round(M[i][1], 1), (i + 1) % 2])
+        err = max(abs(math.dist(M[i], M[i + 1]) - T[i]['Distanz'] * math.cos(math.atan((T[i]['Gefälle'] or 0) / 100))) for i in range(len(M) - 1))
+        if err > 5: return {'err': 'Plan passt nicht zur Tabelle'}
+        return {'gates': gates, 'fin': None}
+    return None
+
+
 def parse(path):
     doc = pymupdf.open(path); T, fin = table(doc)
-    if len(T) < 5: return {'err': 'keine Tortabelle'}
+    if len(T) < 5: return parse2(doc) or {'err': 'keine Tortabelle'}
     for pi in range(1, len(doc)):
         p = plan(doc[pi])
         if not p: continue
