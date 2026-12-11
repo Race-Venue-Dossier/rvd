@@ -42,17 +42,30 @@ async function board(b) {
 
 // ───────────── FIS ─────────────
 const UA = { 'User-Agent': 'Swiss-Ski FEA Race Venue Dossier (internal; contact via swiss-ski.ch)', 'Accept-Language': 'en' };
+// robots.txt nach RFC 9309: Gruppen aus aufeinanderfolgenden User-agent-Zeilen, Allow/Disallow, längste Regel gewinnt
+// (bei Gleichstand Allow). Gruppe «*» gilt, weil unser User-Agent keinen eigenen Eintrag hat.
+let ROBOTS = null;
 async function robotsOk(path) {
-  const r = await fetch('https://www.fis-ski.com/robots.txt', { headers: UA });
-  if (!r.ok) return true;
-  const lines = (await r.text()).split(/\r?\n/); let applies = false; const dis = [];
-  for (const l of lines) {
-    const m = l.match(/^\s*([A-Za-z-]+)\s*:\s*(.*)$/); if (!m) continue;
-    const k = m[1].toLowerCase(), v = m[2].trim();
-    if (k === 'user-agent') applies = v === '*';
-    else if (k === 'disallow' && applies && v) dis.push(v);
+  if (!ROBOTS) {
+    const r = await fetch('https://www.fis-ski.com/robots.txt', { headers: UA });
+    ROBOTS = { ok: r.ok, rules: [] };
+    if (r.ok) {
+      let agents = [], inRules = false;
+      for (const raw of (await r.text()).split(/\r?\n/)) {
+        const l = raw.replace(/#.*$/, ''), m = l.match(/^\s*([A-Za-z-]+)\s*:\s*(.*)$/); if (!m) continue;
+        const k = m[1].toLowerCase(), v = m[2].trim();
+        if (k === 'user-agent') { if (inRules) { agents = []; inRules = false; } agents.push(v.toLowerCase()); }
+        else if (k === 'allow' || k === 'disallow') { inRules = true; if (agents.includes('*') && v) ROBOTS.rules.push([k, v]); }
+      }
+    }
   }
-  return !dis.some(d => path.startsWith(d.replace(/\*.*$/, '')));
+  if (!ROBOTS.ok) return true;
+  const hit = (pat) => { const re = new RegExp('^' + pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$')); return re.test(path); };
+  let best = null;
+  for (const [k, v] of ROBOTS.rules) if (hit(v) && (!best || v.length > best[1].length || (v.length === best[1].length && k === 'allow'))) best = [k, v];
+  const ok = !best || best[0] === 'allow';
+  if (!ok) console.log('FIS robots.txt: ' + path + ' gesperrt durch «' + best[0] + ': ' + best[1] + '» (Regeln für *: ' + ROBOTS.rules.map(x => x.join(' ')).join(' | ').slice(0, 400) + ')');
+  return ok;
 }
 const ent = s => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
 const strip = s => ent(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
