@@ -1567,7 +1567,7 @@ button.ndc{cursor:pointer}button.ndc:hover{border-color:var(--red);color:var(--i
 .impb b{color:var(--ink);font-weight:750}.impb span{flex:1 1 260px;color:var(--muted)}
 .imps{display:inline-flex;align-items:center;gap:8px;margin-left:auto;margin-right:10px;font-size:12px;color:var(--muted)}
 .imps .sel{height:32px;padding:4px 28px 4px 10px;font-size:12.5px;min-width:0;width:auto}
-@media (max-width:640px){.foot-in{flex-wrap:wrap}.imps{order:3;flex:1 1 100%;margin:4px 0 0}.imps .sel{flex:1;min-width:0}}
+@media (max-width:640px){.foot-in{flex-wrap:wrap;min-width:0}.foot-in>*{min-width:0}.imps{order:3;flex:1 1 100%;margin:4px 0 0;min-width:0;max-width:100%}.imps .sel{flex:1 1 0;min-width:0;width:0;max-width:100%}}
 /* Kein Kursiv in Bubbles und Chips (Initialen, Ränge, Marken als <i>) (Vonsie, 16.10.2026) */
 i[class],.av{font-style:normal}
 :root[data-ks="dark"] .vhit.vh-fo{--hc:#8fb4ff}
@@ -2322,6 +2322,11 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
   .ghdl{grid-template-columns:minmax(0,1fr);gap:2px}
   .ghdl dd{margin-bottom:6px}
   .ghph{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Handy: nur Venue und Sicht, Details nach Antippen (Vonsie, 12.12.2026) */
+@media (max-width:640px){
+  .ghtbl .ghc3{display:none}
+  .ghtbl td.wrap{min-width:0}
 }
 
 </style>
@@ -7220,12 +7225,12 @@ function ghOverview(V){
   var nP=V.reduce(function(n,v){ return n+v.pos.length; },0);
   var rows=V.map(function(v){
     return '<tr class="click" data-gh="open" data-v="'+h(v.id)+'"><td><button type="button" class="evname" data-gh="open" data-v="'+h(v.id)+'">'+flag(v.nat)+' <span class="noi18n">'+h(v.n)+'</span></button>'+(v.sub?' <span class="pill">'+h(v.sub)+'</span>':'')+'</td>'+
-      '<td class="c ghc2">'+v.pos.length+'</td><td class="wrap">'+ghDash(v.cov)+'</td><td class="ghc2">'+ghDash(v.dist)+'</td><td>'+ghDash(v.bw)+'</td><td class="wrap">'+ghDash(v.acc)+'</td><td class="ghc2">'+ghDash(v.stand)+'</td></tr>';
+      '<td class="c ghc2">'+v.pos.length+'</td><td class="wrap">'+ghDash(v.cov)+'</td><td class="ghc2">'+ghDash(v.dist)+'</td><td class="ghc3">'+ghDash(v.bw)+'</td><td class="wrap ghc3">'+ghDash(v.acc)+'</td><td class="ghc2">'+ghDash(v.stand)+'</td></tr>';
   }).join('');
   return '<section class="card"><div class="ch"><div><h2>Gegenhang-Positionen</h2><p>Videopositionen am Gegenhang für die Analyse der Abfahrtslinie. Venue antippen: Karte, Zugang, Sicht, Brennweite und Fotos pro Standort.</p></div>'+
       (GH.set&&GH.set.pdf?'<div class="ctl"><button type="button" class="btn sm" data-act="zoom" data-v="monasset/'+GH.set.pdf+'.pdf">'+GHI.doc+'Gegenhang-Set (PDF)</button></div>':'')+'</div>'+
     '<div class="ghkp"><div><b>'+V.length+'</b><span>Venues</span></div><div><b>'+nP+'</b><span>Standorte</span></div><div><b>'+h(ghDate(GH.stand))+'</b><span>Stand</span></div></div>'+
-    '<div class="tw"><table class="tbl ghtbl"><thead><tr><th>Venue</th><th class="c ghc2">Standorte</th><th>Sicht</th><th class="ghc2">Distanz</th><th>Brennweite</th><th>Zugang</th><th class="ghc2">Stand</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div class="tw"><table class="tbl ghtbl"><thead><tr><th>Venue</th><th class="c ghc2">Standorte</th><th>Sicht</th><th class="ghc2">Distanz</th><th class="ghc3">Brennweite</th><th class="ghc3">Zugang</th><th class="ghc2">Stand</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     ghSetCard()+'</section>';
 }
 function ghVenue(v,V){
