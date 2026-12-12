@@ -2314,9 +2314,11 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 .ghhin li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45;color:var(--ink)}
 .ghhin .ghi{margin-top:2px;color:var(--red)}
 .ghgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
-.ghl{position:sticky;top:12px;min-width:0}
+/* Laptop: Karte läuft unter der Kopfzeile mit und füllt die Fensterhöhe; mit Fotos darunter scrollt die linke Spalte für sich (Vonsie, 12.12.2026) */
+.ghl{position:sticky;top:80px;min-width:0;max-height:calc(100vh - 80px);overflow-y:auto;scrollbar-width:none;padding:4px 12px 16px;margin:-4px -12px -16px}
+.ghl::-webkit-scrollbar{display:none}
 .ghr{display:flex;flex-direction:column;gap:14px;min-width:0}
-.ghmap{height:440px;border-radius:12px;overflow:hidden;background:#0b1622;position:relative;z-index:0}
+.ghmap{height:clamp(380px,calc(100vh - 204px),820px);border-radius:12px;overflow:hidden;background:#0b1622;position:relative;z-index:0}
 .ghmapi{position:absolute;inset:0}
 .ghmap .leaflet-container{background:#0b1622;font:inherit}
 .ghmap .leaflet-control-attribution{background:rgba(0,0,0,.4)!important;color:rgba(255,255,255,.7);font-size:9px}
@@ -2348,7 +2350,7 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 .ghnx .ghi{transform:scaleX(-1)}
 @media (max-width:900px){
   .ghgrid{grid-template-columns:minmax(0,1fr)}
-  .ghl{position:static}
+  .ghl{position:static;max-height:none;overflow:visible;padding:0;margin:0}
   .ghmap{height:320px}
   .ghtbl .ghc2{display:none}
   .ghlb{margin-left:0}
@@ -2545,7 +2547,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='68111fbdc7f0',UPD=0,UPDT=0;
+  var RVDB='adcb55795e05',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
