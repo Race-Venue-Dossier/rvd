@@ -2361,6 +2361,18 @@ html.pwa .daynav,html.pwa .impb{top:var(--barh,62px)}
   html.pwa.offline body::after{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
   html.pwa .brand{padding-block:8px 8px}
 }
+/* Homescreen-App: Zurückwischen (Pfeil am linken Rand) und Kopfzeile ausblenden beim Scrollen (Vonsie, 12.12.2026) */
+.swb{position:fixed;left:0;top:50%;z-index:120;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.22);opacity:0;transform:translate(-44px,-50%) scale(.7);transition:opacity .15s,background .15s,color .15s;pointer-events:none}
+.swb svg{width:20px;height:20px}
+.swb.go{background:var(--red);color:#fff}
+@media (max-width:760px){
+  html.pwa .bar{transition:top .22s ease}
+  html.pwa.hdhide .bar{top:calc(env(safe-area-inset-top,0px) - var(--barh,62px))}
+  html.pwa .daynav,html.pwa .impb{transition:top .22s ease}
+  html.pwa.hdhide .daynav,html.pwa.hdhide .impb{top:env(safe-area-inset-top,0px)}
+}
+/* rote Leiste unter der Uhrzeit bleibt auch bei ausgeblendeter Kopfzeile */
+html.pwa body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:45;background:linear-gradient(180deg,#DA291C,#C21F17);pointer-events:none}
 
 </style>
 
@@ -2509,7 +2521,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='d30d7a5efbd9',UPD=0,UPDT=0;
+  var RVDB='156ea2bfc4b1',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7691,6 +7703,50 @@ var _rtApp2=renderTabs; renderTabs=function(){
   if(APPL.res&&S.ready&&S.events&&S.events.length){ var y=APPL.res.y||0; APPL.res=null; if(y>0) setTimeout(function(){ window.scrollTo(0,y); },120); }
   return r;
 };
+/* ───── Gesten und Kopfzeile in der Homescreen-App (Vonsie, 12.12.2026) ───── */
+/* 1) Vom linken Rand nach rechts wischen = zurück (die App hat keinen Zurück-Knopf des Browsers) */
+(function(){
+  var st=null,ind=null;
+  function on(){ return document.documentElement.classList.contains('pwa'); }
+  function show(dx){
+    if(!ind){ ind=document.createElement('div'); ind.className='swb'; ind.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'; document.body.appendChild(ind); }
+    var k=Math.min(1,dx/90); ind.style.transform='translate('+(Math.min(dx,90)*0.55-44)+'px,-50%) scale('+(0.7+0.3*k)+')'; ind.style.opacity=String(k); ind.classList.toggle('go',dx>=90);
+  }
+  function hide(){ if(ind){ ind.style.opacity='0'; ind.style.transform='translate(-44px,-50%) scale(.7)'; ind.classList.remove('go'); } }
+  document.addEventListener('touchstart',function(e){
+    st=null; if(!on()||e.touches.length!==1) return;
+    var t=e.touches[0]; if(t.clientX>24) return;
+    if(document.querySelector('.lb:not([hidden]),.srch:not([hidden])')) return;
+    st={x:t.clientX,y:t.clientY,dx:0,ok:true};
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!st) return; var t=e.touches[0],dx=t.clientX-st.x,dy=Math.abs(t.clientY-st.y);
+    if(dy>40&&dy>dx){ st=null; hide(); return; }
+    st.dx=dx; if(dx>8) show(dx);
+  },{passive:true});
+  document.addEventListener('touchend',function(){
+    if(!st) return; var dx=st.dx; st=null; hide();
+    if(dx>=90){ if(history.state&&history.state.rvd&&(S.ev||S.pop||S.tab!=='events')) history.back(); else if(S.ev){ S.ev=null; render(); } }
+  },{passive:true});
+})();
+/* 3) Aktiven Reiter unten nochmals antippen: zurück zum Anfang des Reiters (Liste bzw. Übersicht), sanft nach oben */
+document.addEventListener('click',function(e){
+  if(!document.documentElement.classList.contains('pwa')) return;
+  var t=e.target.closest&&e.target.closest('.bar .tab[aria-selected="true"]'); if(!t) return;
+  if(S.ev||S.pop){ S.pop=null; return; }
+  e.stopImmediatePropagation(); e.preventDefault(); window.scrollTo({top:0,behavior:'smooth'});
+},true);
+/* 4) Kopfzeile beim Scrollen nach unten ausblenden, nach oben sofort wieder zeigen (rote Statusleiste und Reiter bleiben) */
+(function(){
+  var ly=0,acc=0,H=document.documentElement;
+  window.addEventListener('scroll',function(){
+    if(!H.classList.contains('pwa')||!matchMedia('(max-width:760px)').matches){ H.classList.remove('hdhide'); return; }
+    var y=Math.max(0,window.scrollY),d=y-ly; ly=y;
+    if(y<80){ H.classList.remove('hdhide'); acc=0; return; }
+    acc=(acc>0)===(d>0)?acc+d:d;
+    if(acc>24) H.classList.add('hdhide'); else if(acc<-18) H.classList.remove('hdhide');
+  },{passive:true});
+})();
 
 /* ───────────── Start ───────────── */
 function pickSeason(){
