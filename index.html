@@ -2274,7 +2274,21 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 .ghkp div{display:flex;flex-direction:column;gap:2px}
 .ghkp b{font-size:20px;font-weight:760;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
 .ghkp span{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.ghtbl td{font-size:12.5px}
+.ghtbl td{font-size:12.5px;padding:11px 12px;font-variant-numeric:tabular-nums}
+.ghtbl th{padding-inline:12px}
+.ghtbl th.r,.ghtbl td.r{text-align:right}
+.ghtbl td.r+td.wrap,.ghtbl th.r+th:not(.r){padding-left:22px}
+.ghtbl tbody tr:last-child td{border-bottom:none}
+.ghtbl .ghv{font-weight:700;color:var(--ink)}
+.ghtbl .ghu{font-size:11px;font-weight:500;color:var(--muted)}
+.ghtbl .ghacc{color:var(--ink-2)}
+.ghtbl .ghst{color:var(--ink-2);font-weight:600}
+.ghcnt{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;font-weight:800;color:var(--ink-2)}
+.ghcov{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+.ghcov .ghv{min-width:62px}
+.ghbar{position:relative;flex:none;width:54px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.ghbar i{position:absolute;inset:0 auto 0 0;background:var(--red);opacity:.38;border-radius:3px}
+.ghbar i.lo{opacity:1}
 .ghtbl td.wrap{min-width:130px}
 .ghtbl .evname{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:700}
 .ghset{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
@@ -2348,6 +2362,10 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 @media (max-width:640px){
   .ghtbl .ghc3{display:none}
   .ghtbl td.wrap{min-width:0}
+  .ghtbl td,.ghtbl th{padding-inline:9px}
+  .ghbar{display:none}
+  .ghtbl td:first-child{white-space:normal}
+  .ghcov .ghv{min-width:0}
 }
 
 /* Handy: nichts darf die Seite verbreitern, sonst lässt iOS herauszoomen (Vonsie, 12.12.2026) */
@@ -2527,7 +2545,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='dbe2e64c6331',UPD=0,UPDT=0;
+  var RVDB='68111fbdc7f0',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7292,6 +7310,31 @@ function ghLL(g){ return g[0].toFixed(5)+', '+g[1].toFixed(5); }
 function ghGm(g){ return 'https://www.google.com/maps/search/?api=1&query='+g[0]+','+g[1]; }
 function ghDash(t){ return t?h(t):'<span class="mu">–</span>'; }
 function ghDate(s){ var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||''); return m?m[3]+'.'+m[2]+'.'+m[1]:(s||''); }
+/* Übersichtstabelle: einheitliche Schreibweise (Distanz in km, Einheiten leise, Monat kurz), Inhalt bleibt wie im Board */
+function ghKmN(x){ return String(Math.round(x/10)/100); }
+function ghDist(t){
+  if(!t) return ghDash('');
+  var m=/^(ca\.\s*|bis\s*|ab\s*)?(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*(\d+(?:[.,]\d+)?))?\s*(km|m)$/i.exec(t.trim()); if(!m) return h(t);
+  var f=m[4].toLowerCase()==='km'?1000:1,a=ghKmN(parseFloat(m[2].replace(',','.'))*f),b=m[3]?ghKmN(parseFloat(m[3].replace(',','.'))*f):'';
+  return (m[1]?'<span class="ghu">'+h(m[1].trim())+'</span> ':'')+'<b class="ghv">'+a+(b?'–'+b:'')+'</b> <span class="ghu">km</span>';
+}
+function ghBw(t){
+  if(!t) return ghDash('');
+  if(/^noch nicht/i.test(t)) return '<span class="ghu">offen</span>';
+  var m=/^(.*\d)\s*mm$/.exec(t.trim()); return m?'<b class="ghv">'+h(m[1])+'</b> <span class="ghu">mm</span>':h(t);
+}
+function ghCov(t){
+  if(!t) return ghDash('');
+  var m=/^(ca\.\s*)?(\d{1,3})(?:\s*[–-]\s*(\d{1,3}))?\s*%(.*)$/.exec(t.trim()); if(!m) return h(t);
+  var a=Math.min(100,+m[2]),b=Math.min(100,+(m[3]||m[2]));
+  return '<span class="ghcov"><b class="ghv">'+h((m[1]||'')+m[2]+(m[3]?'–'+m[3]:''))+' %</b><span class="ghbar" aria-hidden="true"><i style="width:'+b+'%"></i><i class="lo" style="width:'+a+'%"></i></span>'+(m[4].trim()?' <span class="ghu">'+h(m[4].trim())+'</span>':'')+'</span>';
+}
+var GHMON={januar:'Jan.',februar:'Feb.',april:'Apr.',august:'Aug.',september:'Sept.',oktober:'Okt.',november:'Nov.',dezember:'Dez.'};
+function ghStand(t){
+  if(!t) return ghDash('');
+  var m=/^([A-Za-zä]+)\s+(\d{4})$/.exec(t.trim()); if(!m) return h(t);
+  return '<span class="ghu">'+h(GHMON[m[1].toLowerCase()]||m[1])+'</span> '+m[2];
+}
 function ghFig(im){ return '<figure class="ghfig">'+shotBtn('monasset/'+im.id+'.jpg',im.c||'Foto')+'<figcaption>'+h(im.c||'')+'</figcaption></figure>'; }
 function ghLocRow(lab,g,k,name){
   return '<div class="ghloc"><span class="ghk">'+h(lab)+'</span><span class="ghll noi18n">'+ghLL(g)+'</span>'+(name?'<span class="mu">'+h(name)+'</span>':'')+
@@ -7344,12 +7387,12 @@ function ghOverview(V){
   var nP=V.reduce(function(n,v){ return n+v.pos.length; },0);
   var rows=V.map(function(v){
     return '<tr class="click" data-gh="open" data-v="'+h(v.id)+'"><td><button type="button" class="evname" data-gh="open" data-v="'+h(v.id)+'">'+flag(v.nat)+' <span class="noi18n">'+h(v.n)+'</span></button>'+(v.sub?' <span class="pill">'+h(v.sub)+'</span>':'')+'</td>'+
-      '<td class="c ghc2">'+v.pos.length+'</td><td class="wrap">'+ghDash(v.cov)+'</td><td class="ghc2">'+ghDash(v.dist)+'</td><td class="ghc3">'+ghDash(v.bw)+'</td><td class="wrap ghc3">'+ghDash(v.acc)+'</td><td class="ghc2">'+ghDash(v.stand)+'</td></tr>';
+      '<td class="c ghc2"><span class="ghcnt">'+v.pos.length+'</span></td><td class="wrap">'+ghCov(v.cov)+'</td><td class="r ghc2">'+ghDist(v.dist)+'</td><td class="r ghc3">'+ghBw(v.bw)+'</td><td class="wrap ghc3 ghacc">'+ghDash(v.acc)+'</td><td class="r ghc2 ghst">'+ghStand(v.stand)+'</td></tr>';
   }).join('');
   return '<section class="card"><div class="ch"><div><h2>Gegenhang-Positionen</h2><p>Videopositionen am Gegenhang für die Analyse der Abfahrtslinie. Venue antippen: Karte, Zugang, Sicht, Brennweite und Fotos pro Standort.</p></div>'+
       '<div class="ctl">'+(GH.set&&GH.set.pdf?'<button type="button" class="btn sm" data-act="zoom" data-v="monasset/'+GH.set.pdf+'.pdf">'+GHI.doc+'Gegenhang-Set (PDF)</button>':'')+ghEditBtn(null,'Bearbeiten')+'</div></div>'+
     '<div class="ghkp"><div><b>'+V.length+'</b><span>Venues</span></div><div><b>'+nP+'</b><span>Standorte</span></div><div><b>'+h(ghDate(GH.stand))+'</b><span>Stand</span></div></div>'+
-    '<div class="tw"><table class="tbl ghtbl"><thead><tr><th>Venue</th><th class="c ghc2">Standorte</th><th>Sicht</th><th class="ghc2">Distanz</th><th class="ghc3">Brennweite</th><th class="ghc3">Zugang</th><th class="ghc2">Stand</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div class="tw"><table class="tbl ghtbl"><thead><tr><th>Venue</th><th class="c ghc2">Standorte</th><th>Sicht</th><th class="r ghc2">Distanz</th><th class="r ghc3">Brennweite</th><th class="ghc3">Zugang</th><th class="r ghc2">Stand</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     ghSetCard()+ghEditCard()+'</section>';
 }
 function ghVenue(v,V){
