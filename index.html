@@ -2270,8 +2270,11 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 /* Team FEA · Gegenhang (Vonsie, 12.12.2026) */
 .ghsw{display:flex;margin-left:auto;align-self:flex-end}
 .count+.ghsw{margin-left:8px}
-.ghsw .seg button{color:var(--ink-2)}
-.ghsw .seg button[aria-pressed="true"]{color:var(--ink)}
+/* Gegenhang fällt auf: dunkelgraue Fläche, helle Schrift, in beiden Zuständen (Vonsie, 12.12.2026) */
+.ghsw .seg button.ghb{gap:6px;background:#3b4350;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+:root[data-ks="dark"] .ghsw .seg button.ghb{background:#d5dae2;color:#1a1f27}
+.ghsw .seg button.ghb:hover{filter:brightness(1.15)}
+.ghsw .seg button.ghb[aria-pressed="false"]{opacity:.92}
 .ghbt{display:flex;flex-direction:column;gap:2px;align-self:center;padding-left:4px;min-width:0}
 .ghbt b{font-size:13.5px;font-weight:750}
 .ghbt span{font-size:11px;color:var(--muted)}
@@ -2557,7 +2560,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='4cc14b93a9e5',UPD=0,UPDT=0;
+  var RVDB='eb67909d0a64',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7364,7 +7367,7 @@ function ghLocRow(lab,g,k,name){
 }
 function ghSub(){
   var on=S.tsub==='gh';
-  return '<div class="ghsw"><div class="seg" role="group" aria-label="Bereich"><button type="button" data-gh="sub" data-v="plan" aria-pressed="'+!on+'">Einsatzplanung</button><button type="button" data-gh="sub" data-v="gh" aria-pressed="'+on+'">Gegenhang</button></div></div>';
+  return '<div class="ghsw"><div class="seg" role="group" aria-label="Bereich"><button type="button" data-gh="sub" data-v="plan" aria-pressed="'+!on+'">Einsatzplanung</button><button type="button" class="ghb" data-gh="sub" data-v="gh" aria-pressed="'+on+'">'+GHI.pin+'Gegenhang</button></div></div>';
 }
 function ghSetCard(){
   var s=GH.set; if(!s) return '';
@@ -7539,7 +7542,7 @@ var _renderFiltersGh0=renderFilters;
 renderFilters=function(){
   var r=_renderFiltersGh0.apply(this,arguments),el=document.getElementById('filters');
   if(!el||el.hidden||S.tab!=='team'||S.ev||!isAdm()) return r;
-  if(S.tsub==='gh') el.innerHTML='<div class="ghbt"><b>Gegenhang</b><span>Videopositionen pro Venue</span></div>'+ghSub(); else el.insertAdjacentHTML('beforeend',ghSub());
+  if(S.tsub==='gh') el.innerHTML='<div class="ghbt"><b>Gegenhang</b><span>Videopositionen pro Venue</span></div>'+ghSub(); else { var c=el.querySelector('.count'); if(c) c.remove(); el.insertAdjacentHTML('beforeend',ghSub()); }  /* Zähler «n Events» entfällt auf Team FEA (Vonsie, 12.12.2026) */
   return r;
 };
 var _viewDetailGh0=viewDetail;
