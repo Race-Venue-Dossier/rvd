@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RVD">
 <meta name="application-name" content="RVD">
 <meta name="theme-color" content="#DA291C">
@@ -15,6 +15,21 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/s1320x2868.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/s1206x2622.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/s1290x2796.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/s1179x2556.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/s1284x2778.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/s1170x2532.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/s1125x2436.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/s1080x2340.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/s1242x2688.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/s828x1792.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/s750x1334.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/s1640x2360.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/s1668x2388.jpg">
+<link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/s2048x2732.jpg">
+<script>/* Homescreen-App: Klasse pwa (Kopfzeile unter der Statusleiste, Reiter unten; Vonsie 12.12.2026) */if(navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("pwa");</script>
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Race Venue Dossier</title>
 <style>
@@ -2331,6 +2346,21 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 
 /* Handy: nichts darf die Seite verbreitern, sonst lässt iOS herauszoomen (Vonsie, 12.12.2026) */
 @media (max-width:760px){html,body{overflow-x:clip;max-width:100%}}
+/* ───── Homescreen-App (html.pwa, Vonsie 12.12.2026) ─────
+   Kopfzeile reicht unter die Statusleiste (rote Leiste, weisse Uhrzeit), Hauptreiter unten für den Daumen. */
+html.pwa{padding-top:0!important}
+html.pwa .bar{top:0;padding-top:env(safe-area-inset-top,0px);background:linear-gradient(180deg,#DA291C 0,#C21F17 env(safe-area-inset-top,0px),var(--hdr) env(safe-area-inset-top,0px))}
+html.pwa .daynav,html.pwa .impb{top:var(--barh,62px)}
+@media (max-width:760px){
+  html.pwa .bar .tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;display:flex;justify-content:space-around;gap:0;background:var(--hdr);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(20,24,31,.06);padding:2px 8px env(safe-area-inset-bottom,0px)}
+  html.pwa .bar .tab{flex:1 1 0;flex-direction:column;gap:3px;min-height:56px;padding:6px 0 4px;font-size:11px;font-weight:700;border-bottom:0;color:var(--muted)}
+  html.pwa .bar .tab svg{display:block;width:23px;height:23px}
+  html.pwa .bar .tab[aria-selected="true"]{color:var(--red)}
+  html.pwa body{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+  html.pwa .toast,html.pwa #updbar{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+  html.pwa.offline body::after{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+  html.pwa .brand{padding-block:8px 8px}
+}
 
 </style>
 
@@ -2390,7 +2420,14 @@ html.offline body::after{content:'Offline · gespeicherter Stand';position:fixed
   #gate .gside{align-items:flex-start;padding:26px 16px 32px}
 }
 @media (prefers-reduced-motion:reduce){#gate.shake .gbox{animation:none}}
+#splash{display:none;position:fixed;inset:0;z-index:250;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:linear-gradient(160deg,#F0453A,#B3170D)}
+html.boot #splash{display:flex}
+#splash i{position:absolute;bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+#splash img{width:110px;height:140px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.25))}
+#splash i{display:block;width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spl 0.8s linear infinite}
+@keyframes spl{to{transform:rotate(360deg)}}
 </style>
+<div id="splash" aria-hidden="true"><img src="icons/glyph.svg" alt=""><i></i></div>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-t"><button type="button" class="glang noi18n" id="gate-lang" aria-label="English">EN</button>
   <div class="ghero">
     <div class="gmap" id="gate-map" aria-hidden="true"></div><div class="gshade" aria-hidden="true"></div>
@@ -2467,12 +2504,12 @@ html.offline body::after{content:'Offline · gespeicherter Stand';position:fixed
       window.__IMG={}; window.__IMGLAZY=true;
     });
   }
-  function done(){ var g=document.getElementById('gate'); if(g) g.remove(); readyRes(); }
+  function done(){ var g=document.getElementById('gate'); if(g) g.remove(); readyRes(); setTimeout(function(){ document.documentElement.classList.remove('boot'); },60); }
   /* App: Service Worker (Offline-Cache) und Hinweis ohne Verbindung */
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='9e3bcece24d2',UPD=0,UPDT=0;
+  var RVDB='d30d7a5efbd9',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -2516,6 +2553,9 @@ html.offline body::after{content:'Offline · gespeicherter Stand';position:fixed
   }
   function remember(key){ return crypto.subtle.exportKey('raw',key).then(function(raw){ var s='',u=new Uint8Array(raw); for(var i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); try{ localStorage.setItem('rvd-k',btoa(s)); }catch(e){} }); }
   var saved=null,savedU=null; try{ saved=localStorage.getItem('rvd-k'); savedU=JSON.parse(localStorage.getItem('rvd-u')||'null'); }catch(e){}
+  /* Startbild statt Anmeldeseite, solange die gespeicherte Anmeldung geprüft wird (Vonsie, 12.12.2026) */
+  function unboot(){ document.documentElement.classList.remove('boot'); }
+  if(saved||savedU){ document.documentElement.classList.add('boot'); setTimeout(unboot,12000); }
   /* Gibt es persönliche Logins (data/keyring.json), gilt das Team-Passwort nicht mehr */
   var krP=fetch('data/keyring.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(j){ KR=j&&j.u&&Object.keys(j.u).length?j:null; return KR; });
   krP.then(function(kr){
@@ -2524,10 +2564,11 @@ html.offline body::after{content:'Offline · gespeicherter Stand';position:fixed
       if(savedU) useAcc(savedU).then(load).then(done).catch(function(){ try{ localStorage.removeItem('rvd-u'); }catch(e){} ACC=null; AK={}; showMail(); });
       else showMail();
     } else if(saved){
-      crypto.subtle.importKey('raw',b64(saved),{name:'AES-GCM'},true,['decrypt']).then(check).then(load).then(done).catch(function(){ try{ localStorage.removeItem('rvd-k'); }catch(e){} KEY=null; });
+      crypto.subtle.importKey('raw',b64(saved),{name:'AES-GCM'},true,['decrypt']).then(check).then(load).then(done).catch(function(){ try{ localStorage.removeItem('rvd-k'); }catch(e){} KEY=null; unboot(); });
     }
   });
   function showMail(){
+    unboot();
     var w=document.getElementById('gate-mw'); if(!w){ document.addEventListener('DOMContentLoaded',showMail); return; }
     w.hidden=false; var un=document.getElementById('gate-un'); if(un){ un.remove(); }
     var gp=document.getElementById('gate-p'); if(gp) gp.hidden=true;
@@ -7628,6 +7669,28 @@ document.addEventListener('click',function(e){
   toast('In Safari unten auf «Teilen» tippen, dann «Zum Home-Bildschirm». Danach einmal in der App anmelden.',9000);
 });
 var _rtApp=renderTabs; renderTabs=function(){ var r=_rtApp.apply(this,arguments); try{ appFootBtn(); }catch(e){} return r; };
+/* ───── Letzte Ansicht wiederherstellen (nur Homescreen-App, Vonsie 12.12.2026) ─────
+   iOS schliesst Homescreen-Apps im Hintergrund. Beim nächsten Öffnen (ohne #-Adresse, innert 12 h) öffnet die App
+   wieder das zuletzt gezeigte Event/den Reiter samt Tag und ungefährer Scrollposition. Gespeichert in localStorage «rvd-last». */
+var APPL={k:'rvd-last',max:12*3600e3,res:null};
+function appLastSave(y){
+  if(!appStandalone()||!S.ready) return;
+  try{ var o={h:navHash(),t:Date.now(),y:y!=null?y:Math.round(window.scrollY||0)}; localStorage.setItem(APPL.k,JSON.stringify(o)); }catch(e){}
+}
+(function(){
+  if(!appStandalone()||(location.hash||'').length>1) return;
+  try{ var o=JSON.parse(localStorage.getItem(APPL.k)||'null');
+    if(o&&o.h&&Date.now()-o.t<APPL.max&&/^#[a-z]/.test(o.h)){ history.replaceState(null,'',o.h); APPL.res=o; }
+  }catch(e){}
+})();
+var _npApp=navPush; navPush=function(){ var r=_npApp.apply(this,arguments); try{ appLastSave(); }catch(e){} return r; };
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') appLastSave(); });
+window.addEventListener('pagehide',function(){ appLastSave(); });
+var _rtApp2=renderTabs; renderTabs=function(){
+  var r=_rtApp2.apply(this,arguments);
+  if(APPL.res&&S.ready&&S.events&&S.events.length){ var y=APPL.res.y||0; APPL.res=null; if(y>0) setTimeout(function(){ window.scrollTo(0,y); },120); }
+  return r;
+};
 
 /* ───────────── Start ───────────── */
 function pickSeason(){
