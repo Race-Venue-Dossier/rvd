@@ -15,7 +15,7 @@ on:
         default: ''
   push:
     branches: [main]
-    paths-ignore: ['data/bib.enc', 'data/cal.json', 'data/offline.json', 'data/live.enc', 'data/live.sha', 'data/fissec.enc', 'data/fissec_done.json', 'monasset/**', 'data/keyring.json', 'data/seg/**', 'seg/**', 'data/ks.enc']
+    paths-ignore: ['data/bib.enc', 'data/cal.json', 'data/offline.json', 'data/live.enc', 'data/live.sha', 'data/fissec.enc', 'data/fissec_done.json', 'data/gh.enc', 'monasset/**', 'data/keyring.json', 'data/seg/**', 'seg/**', 'data/ks.enc']
 permissions:
   contents: write
   actions: write
@@ -63,6 +63,19 @@ jobs:
             python3 scripts/ks_pdf.py
           fi
           node scripts/ks.mjs store
+      - name: Gegenhang-Positionen aus monday (Team FEA)
+        if: ${{ !inputs.fis_test }}
+        continue-on-error: true
+        env:
+          MONDAY_TOKEN: ${{ secrets.MONDAY_TOKEN }}
+          RVD_PASS: ${{ secrets.RVD_PASS }}
+        run: |
+          node scripts/gh.mjs prep
+          if [ -f ghtmp/todo.json ] && [ "$(cat ghtmp/todo.json)" != "[]" ]; then
+            pip install --quiet pymupdf
+            python3 scripts/gh_img.py
+          fi
+          node scripts/gh.mjs store
       - name: Zugriffe pro Person (Login-Liste aus Supabase)
         if: ${{ !inputs.fis_test }}
         env:
@@ -71,10 +84,10 @@ jobs:
         run: node scripts/access.mjs
       - name: Änderungen speichern
         run: |
-          if [ -n "$(git status --porcelain data/bib.enc data/cal.json data/offline.json data/live.enc data/live.sha data/fissec.enc data/fissec_done.json data/ks.enc monasset data/keyring.json data/seg seg)" ]; then
+          if [ -n "$(git status --porcelain data/bib.enc data/cal.json data/offline.json data/live.enc data/live.sha data/fissec.enc data/fissec_done.json data/ks.enc data/gh.enc monasset data/keyring.json data/seg seg)" ]; then
             git config user.name "monday-Sync"
             git config user.email "actions@users.noreply.github.com"
-            for f in data/bib.enc data/cal.json data/offline.json data/live.enc data/live.sha data/fissec.enc data/fissec_done.json data/ks.enc monasset data/keyring.json data/people.enc data/seg seg; do [ -e "$f" ] && git add -A "$f"; done
+            for f in data/bib.enc data/cal.json data/offline.json data/live.enc data/live.sha data/fissec.enc data/fissec_done.json data/ks.enc data/gh.enc monasset data/keyring.json data/people.enc data/seg seg; do [ -e "$f" ] && git add -A "$f"; done
             git commit -m "monday-Daten aktualisiert"
             git pull --rebase -X theirs || true
             git push
