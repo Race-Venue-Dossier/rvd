@@ -2,8 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>/* iOS: kein Hineinzoomen beim Antippen von Auswahlfeldern (<16 px); Zoomen mit zwei Fingern bleibt */if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1))document.querySelector("meta[name=viewport]").content+=",maximum-scale=1";</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
+<script>/* iOS: kein Hineinzoomen beim Antippen von Auswahlfeldern (<16 px); Zoomen mit zwei Fingern bleibt */if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1))document.querySelector("meta[name=viewport]").content+=",maximum-scale=1,minimum-scale=1";</script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2328,6 +2328,9 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
   .ghtbl .ghc3{display:none}
   .ghtbl td.wrap{min-width:0}
 }
+
+/* Handy: nichts darf die Seite verbreitern, sonst lässt iOS herauszoomen (Vonsie, 12.12.2026) */
+@media (max-width:760px){html,body{overflow-x:clip;max-width:100%}}
 
 </style>
 
