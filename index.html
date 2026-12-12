@@ -2268,7 +2268,13 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 }
 
 /* Team FEA · Gegenhang (Vonsie, 12.12.2026) */
-.ghsw{display:flex;margin:0 0 12px}
+.ghsw{display:flex;margin-left:auto;align-self:flex-end}
+.count+.ghsw{margin-left:8px}
+.ghsw .seg button{color:var(--ink-2)}
+.ghsw .seg button[aria-pressed="true"]{color:var(--ink)}
+.ghbt{display:flex;flex-direction:column;gap:2px;align-self:center;padding-left:4px;min-width:0}
+.ghbt b{font-size:13.5px;font-weight:750}
+.ghbt span{font-size:11px;color:var(--muted)}
 .ghi{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ghkp{display:flex;gap:26px;flex-wrap:wrap;margin:0 0 14px}
 .ghkp div{display:flex;flex-direction:column;gap:2px}
@@ -2325,6 +2331,11 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 .ghmap .leaflet-control-attribution a{color:inherit}
 .ghmapx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:#c9d3df;font-size:13px}
 .ghmk{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:800 12.5px/1 var(--font);border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.55);cursor:pointer}
+.ghmk.dot{width:16px;height:16px;border-width:2px}
+.ghmk.dot:hover{transform:scale(1.25)}
+.ghallw{position:relative;margin:0 0 14px}
+.ghmap.ghall{flex:none;min-height:0;height:340px}
+.ghallc{position:absolute;top:10px;right:10px;z-index:1;display:flex;gap:6px}
 .ghmk.alt{background:#fff;color:var(--red);border-color:var(--red)}
 .ghmk.pk{background:#14181f;border-radius:7px}
 .ghph0{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px}
@@ -2344,13 +2355,13 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 .ghfig figcaption{font-size:11px;line-height:1.35;color:var(--muted);margin-top:5px}
 .ghfiles{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ghfig:only-child .shot img{height:230px}
-.ghon #filters{display:none}
 .ghpn{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
 .ghpn .btn{white-space:normal;text-align:left}
 .ghnx .ghi{transform:scaleX(-1)}
 @media (max-width:900px){
   .ghgrid{grid-template-columns:minmax(0,1fr)}
   .ghmap{flex:none;min-height:0;height:320px}
+  .ghmap.ghall{height:260px}
   .ghtbl .ghc2{display:none}
   .ghlb{margin-left:0}
   .ghnav .sel{max-width:none;flex:1;font-size:16px}
@@ -2546,7 +2557,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='3855dbfadd9d',UPD=0,UPDT=0;
+  var RVDB='4cc14b93a9e5',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -3574,7 +3585,17 @@ function chkCard(list){
   return '<section class="card ckcard"><div class="ch"><div><h2>monday prüfen</h2><p>'+L.length+' Einträge mit fehlenden Angaben – sonst landen sie im Tool am falschen Ort. Antippen öffnet den Eintrag in monday.</p></div></div>'+
     G.map(function(g){ return '<div class="ckg"><p class="ckh">'+flag(g.ev.nat)+'<b>'+h(g.ev.name)+'</b><small class="mu">'+GN[g.ev.g]+' · '+spanShort(g.ev.frm,g.ev.to)+'</small></p>'+
       g.r.map(function(x){ return '<a class="ckr" href="https://swiss-ski.monday.com/boards/'+(x.bd||'18434562036')+'/pulses/'+h(x.mid)+'" target="_blank" rel="noopener" data-act="ext"><span class="ckt">'+h(x.t)+'</span><span class="cko">'+x.p.map(function(p){return '<span class="tdc ck">'+h(p)+'</span>';}).join('')+'</span><span class="cka" aria-hidden="true">↗</span></a>'; }).join('')+'</div>'; }).join('')+'</section>';
-}
+}/* Abgesagte Rennen brauchen keine Einträge: Hinweis «… an diesem Tag abgesagt» nicht auflisten (Vonsie, 12.12.2026).
+   chkCard wird umhüllt; die Liste wird nur für die Anzeige gefiltert. */
+var _chkCardAbs0=chkCard;
+chkCard=function(list){
+  var keep=LIVE.chk;
+  try{
+    LIVE.chk=(keep||[]).map(function(x){ var p=(x.p||[]).filter(function(t){ return !/ an diesem Tag abgesagt$/.test(t); }); return p.length===(x.p||[]).length?x:(p.length?Object.assign({},x,{p:p}):null); }).filter(Boolean);
+    return _chkCardAbs0.apply(this,arguments);
+  } finally { LIVE.chk=keep; }
+};
+
 /* ───── Saisonbilanz FEA ───── */
 function bilanzData(list){
   list=list.filter(function(e){ return !evCancelled(e); });   /* abgesagte Events zählen nicht (Vonsie, 25.11.2026) */
@@ -7292,7 +7313,7 @@ function glyphIcons(root){
    Inhalt kommt verschlüsselt aus data/gh.enc (Action gh.mjs, Quelle: monday-Board «RVD Gegenhang», dort wird bearbeitet), Fotos aus monasset/.
    viewTeam und render werden umhüllt, nicht umgeschrieben. Eigene Klicks laufen über data-gh. */
 var GH=null,GHP=null,GHMAPS={};
-if((location.hash||'')==='#gegenhang'){ S.tab='team'; S.tsub='gh'; }
+(function(){ var m=/^#gegenhang(?:\/([^;\/]+))?/.exec(location.hash||''); if(m){ S.tab='team'; S.tsub='gh'; try{ S.ghV=m[1]?decodeURIComponent(m[1]):null; }catch(e){ S.ghV=null; } } })();
 function ghLoad(){
   if(GH||GHP) return;
   if(window.__GH){ GH=window.__GH; return; }
@@ -7393,6 +7414,7 @@ function ghOverview(V){
   return '<section class="card"><div class="ch"><div><h2>Gegenhang-Positionen</h2><p>Videopositionen am Gegenhang für die Analyse der Abfahrtslinie. Venue antippen: Karte, Zugang, Sicht, Brennweite und Fotos pro Standort.</p></div>'+
       '<div class="ctl">'+(GH.set&&GH.set.pdf?'<button type="button" class="btn sm" data-act="zoom" data-v="monasset/'+GH.set.pdf+'.pdf">'+GHI.doc+'Gegenhang-Set (PDF)</button>':'')+ghEditBtn(null,'Bearbeiten')+'</div></div>'+
     '<div class="ghkp"><div><b>'+V.length+'</b><span>Venues</span></div><div><b>'+nP+'</b><span>Standorte</span></div><div><b>'+h(ghDate(GH.stand))+'</b><span>Stand</span></div></div>'+
+    '<div class="ghallw"><div class="ghmap ghall" id="ghmapall"></div><div class="ghallc"><button type="button" class="btn sm" data-gh="alleu">Alpen</button><button type="button" class="btn sm" data-gh="allw">Alle Venues</button></div></div>'+
     '<div class="tw"><table class="tbl ghtbl"><thead><tr><th>Venue</th><th class="c ghc2">Standorte</th><th>Sicht</th><th class="r ghc2">Distanz</th><th class="r ghc3">Brennweite</th><th class="ghc3">Zugang</th><th class="r ghc2">Stand</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     ghSetCard()+ghEditCard()+'</section>';
 }
@@ -7400,7 +7422,7 @@ function ghVenue(v,V){
   var i=V.indexOf(v),facts=[['Sicht',v.cov],['Distanz',v.dist],['Brennweite',v.bw],['Zugang',v.acc],['Empfang',v.netz],['Stand',v.stand]].filter(function(f){ return f[1]; });
   var hasLL=v.pos.some(function(p){ return p.gps; });
   var head='<section class="card ghhead"><div class="ghnav"><button type="button" class="btn sm" data-gh="back">'+GHI.back+'Alle Venues</button>'+
-      '<span class="ghnr"><select class="sel" data-ghsel="1" aria-label="Venue wählen">'+V.map(function(x){ return '<option value="'+h(x.id)+'"'+(x===v?' selected':'')+'>'+h(x.n+(x.sub?' · '+x.sub:''))+'</option>'; }).join('')+'</select>'+ghEditBtn(v,'Bearbeiten')+'</span></div>'+
+      '<span class="ghnr"><select class="sel" data-ghsel="1" aria-label="Venue wählen">'+V.map(function(x){ return '<option value="'+h(x.id)+'"'+(x===v?' selected':'')+'>'+h(x.n+(x.sub?' · '+x.sub:''))+'</option>'; }).join('')+'</select>'+copyBtn()+ghEditBtn(v,'Bearbeiten')+'</span></div>'+
     '<h2 class="ghtt">'+flag(v.nat)+' <span class="noi18n">'+h(v.n)+'</span>'+(v.sub?' <span class="pill">'+h(v.sub)+'</span>':'')+'</h2><p class="ghlead">'+h(v.kurz||'')+'</p>'+
     '<div class="ghfacts">'+facts.map(function(f){ return '<div><span class="ghk">'+f[0]+'</span><b>'+h(f[1])+'</b></div>'; }).join('')+'</div>'+
     (v.hin&&v.hin.length?'<ul class="ghhin">'+v.hin.map(function(t){ return '<li>'+GHI.warn+'<span>'+h(t)+'</span></li>'; }).join('')+'</ul>':'')+ghUpd(v)+'</section>';
@@ -7460,6 +7482,39 @@ function ghMapShow(){
     setTimeout(function(){ map.invalidateSize(); },0);
   },function(){ var ph=document.getElementById('ghmap'); if(ph) ph.innerHTML='<div class="ghmapx">Die Karte konnte nicht geladen werden (keine Verbindung).</div>'; });
 }
+/* Übersicht: alle Venues auf einer Karte (Punkt = Ortschaft, antippen öffnet das Venue). Start auf den Alpen, «Alle Venues» zeigt auch Übersee. */
+function ghAllShow(){
+  var ph=document.getElementById('ghmapall'); if(!ph||!GH||!GH.venues) return;
+  var m=GHMAPS['*'];
+  if(m){ if(m.el.parentNode!==ph) ph.appendChild(m.el); setTimeout(m.fit,0); return; }
+  if(typeof loadLeaflet!=='function') return;
+  loadLeaflet().then(function(L){
+    var ph=document.getElementById('ghmapall'); if(!ph||GHMAPS['*']) return ghAllShow();
+    var el=document.createElement('div'); el.className='ghmapi'; ph.appendChild(el);
+    var map=L.map(el,{zoomControl:true,attributionControl:true,scrollWheelZoom:false,zoomSnap:0.25,minZoom:2,maxZoom:13,worldCopyJump:true});
+    map.attributionControl.setPrefix(false);
+    if(!L.GridLayer.prototype._rvdSeam){ var it=L.GridLayer.prototype._initTile; L.GridLayer.include({_rvdSeam:true,_initTile:function(tile){ it.call(this,tile); var z=this.getTileSize(); tile.style.width=(z.x+1)+'px'; tile.style.height=(z.y+1)+'px'; }}); }
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Bild: Esri, Maxar, Earthstar Geographics',tileSize:128,zoomOffset:1,detectRetina:true,maxNativeZoom:16,maxZoom:13,keepBuffer:3}).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:15,maxZoom:13,opacity:.9}).addTo(map);
+    var G={},all=[],eu=[];
+    GH.venues.forEach(function(v){ if(!v.ort) return; var k=v.ort[0].toFixed(2)+','+v.ort[1].toFixed(2); (G[k]=G[k]||{g:v.ort,vs:[]}).vs.push(v); });
+    Object.keys(G).forEach(function(k){
+      var o=G[k],mm=L.marker(o.g,{icon:L.divIcon({className:'',html:'<span class="ghmk dot"></span>',iconSize:[16,16],iconAnchor:[8,8]}),keyboard:false}).addTo(map);
+      mm.bindTooltip(o.vs.map(function(v){ return v.n+(v.sub?' · '+v.sub:''); }).join(' / '),{direction:'top',offset:[0,-8]});
+      mm.on('click',function(){ S.ghV=o.vs[0].id; render(); window.scrollTo(0,0); });
+      all.push(o.g); if(o.g[1]>5&&o.g[1]<15.5&&o.g[0]>44&&o.g[0]<48.6) eu.push(o.g);
+    });
+    if(!all.length) all=[[46.8,8.2]]; if(!eu.length) eu=all;
+    /* Ausschnitt (Alpen oder alle) nach jeder Grössenänderung und nach dem Wiedereinhängen neu einpassen, bis jemand die Karte selbst bewegt */
+    var M={map:map,el:el,all:all,eu:eu,cur:'eu',own:false};
+    M.fit=function(){ if(!el.offsetWidth) return; map.invalidateSize({pan:false}); if(!M.own) map.fitBounds(M[M.cur],{padding:[34,34],maxZoom:9,animate:false}); };
+    ['mousedown','touchstart','wheel'].forEach(function(t){ el.addEventListener(t,function(){ M.own=true; },{passive:true}); });
+    map.on('click',function(){ map.scrollWheelZoom.enable(); }); el.addEventListener('mouseleave',function(){ map.scrollWheelZoom.disable(); });
+    GHMAPS['*']=M;
+    if(window.ResizeObserver) new ResizeObserver(M.fit).observe(el);
+    map.setView(eu[0],6,{animate:false}); setTimeout(M.fit,0);
+  },function(){ var ph=document.getElementById('ghmapall'); if(ph) ph.innerHTML='<div class="ghmapx">Die Karte konnte nicht geladen werden (keine Verbindung).</div>'; });
+}
 function ghCur(){ var ph=document.getElementById('ghmap'); return ph&&GHMAPS[ph.getAttribute('data-v')]; }
 document.addEventListener('click',function(e){
   var el=e.target.closest&&e.target.closest('[data-gh]'); if(!el) return;
@@ -7468,6 +7523,7 @@ document.addEventListener('click',function(e){
   else if(a==='open'){ S.ghV=v; render(); window.scrollTo(0,0); }
   else if(a==='back'){ S.ghV=null; render(); window.scrollTo(0,0); }
   else if(a==='goto'){ S.ev=null; S.form=null; S.tab='team'; S.tsub='gh'; S.ghV=v; render(); window.scrollTo(0,0); }
+  else if(a==='alleu'||a==='allw'){ m=GHMAPS['*']; if(m){ m.cur=a==='allw'?'all':'eu'; m.own=false; m.map.fitBounds(m[m.cur],{padding:[34,34],maxZoom:9}); } }
   else if((m=ghCur())){
     if(a==='home') m.map.setView(m.home,12.5);
     else if(a==='fit'&&m.pts.length) m.map.fitBounds(m.pts,{padding:[40,40],maxZoom:15});
@@ -7477,7 +7533,15 @@ document.addEventListener('click',function(e){
 document.addEventListener('change',function(e){ var el=e.target; if(el&&el.getAttribute&&el.getAttribute('data-ghsel')){ S.ghV=el.value; render(); window.scrollTo(0,0); } });
 /* Umhüllungen (im selben Scope, Originale bleiben unverändert) */
 var _viewTeamGh0=viewTeam;
-viewTeam=function(){ return ghSub()+(S.tsub==='gh'?viewGh():_viewTeamGh0.apply(this,arguments)); };
+viewTeam=function(){ return S.tsub==='gh'?viewGh():_viewTeamGh0.apply(this,arguments); };
+/* Umschalter Einsatzplanung / Gegenhang sitzt rechts in der Filterleiste (Vonsie, 12.12.2026); im Gegenhang ersetzt er die Event-Filter */
+var _renderFiltersGh0=renderFilters;
+renderFilters=function(){
+  var r=_renderFiltersGh0.apply(this,arguments),el=document.getElementById('filters');
+  if(!el||el.hidden||S.tab!=='team'||S.ev||!isAdm()) return r;
+  if(S.tsub==='gh') el.innerHTML='<div class="ghbt"><b>Gegenhang</b><span>Videopositionen pro Venue</span></div>'+ghSub(); else el.insertAdjacentHTML('beforeend',ghSub());
+  return r;
+};
 var _viewDetailGh0=viewDetail;
 viewDetail=function(ev){
   var r=_viewDetailGh0.apply(this,arguments); if(!isAdm()) return r;
@@ -7485,7 +7549,23 @@ viewDetail=function(ev){
   return r.replace('<div class="evnav">','<button type="button" class="btn ghgo" data-gh="goto" data-v="'+h(v.id)+'" title="Gegenhang-Positionen für dieses Venue">'+GHI.pin+'Gegenhang</button><div class="evnav">');
 };
 var _renderGh0=render;
-render=function(){ var r=_renderGh0.apply(this,arguments),on=S.tab==='team'&&S.tsub==='gh'&&!S.ev; document.documentElement.classList.toggle('ghon',on); if(S.tab==='team'&&S.tsub==='gh'&&!S.ev) ghMapShow(); return r; };
+render=function(){ var r=_renderGh0.apply(this,arguments),on=S.tab==='team'&&S.tsub==='gh'&&!S.ev; document.documentElement.classList.toggle('ghon',on); if(S.tab==='team'&&S.tsub==='gh'&&!S.ev){ ghMapShow(); ghAllShow(); } return r; };
+
+/* Direkt-Link und Verlauf pro Venue: #gegenhang bzw. #gegenhang/<Venue> (Vonsie, 12.12.2026).
+   navSnap/navHash/navApply werden umhüllt; Zurück/Vor im Browser wechselt auch zwischen Venues. */
+function ghOn(){ return S.tab==='team'&&S.tsub==='gh'&&!S.ev&&!S.pop; }
+var _navSnapGh0=navSnap;
+navSnap=function(){ var r=_navSnapGh0.apply(this,arguments); r.gh=S.tab==='team'&&S.tsub==='gh'?(S.ghV||''):null; return r; };
+var _navHashGh0=navHash;
+navHash=function(){ var r=_navHashGh0.apply(this,arguments); if(!ghOn()) return r; var m=/;(en|de)$/i.exec(r); return '#gegenhang'+(S.ghV?'/'+encodeURIComponent(S.ghV):'')+(m?m[0]:''); };
+var _navApplyGh0=navApply;
+navApply=function(hash){
+  var t=String(hash||'').replace(/^#/,'').replace(/;(en|de)$/i,''),p=t.split('/');
+  if(p[0]==='gegenhang'){ if(!isAdm()) return false; var id=null; try{ id=p[1]?decodeURIComponent(p[1]):null; }catch(e){} S.tab='team'; S.tsub='gh'; S.ghV=id; S.ev=null; S.pop=null; S.form=null; return true; }
+  var r=_navApplyGh0.apply(this,arguments); if(r&&p[0]==='team'){ S.tsub=null; S.ghV=null; } return r;
+};
+/* läuft vor dem Verlauf-Handler (18_verlauf): Gegenhang-Zustand aus dem gespeicherten Schritt übernehmen */
+window.addEventListener('popstate',function(e){ var st=e.state&&e.state.rvd; if(!st) return; if(st.gh!=null){ S.tsub='gh'; S.ghV=st.gh||null; } else if(st.tab==='team'){ S.tsub=null; S.ghV=null; } });
 
 /* ───── Verlauf: Zurück/Vor im Browser bleibt in der Seite ───── */
 var NAV={busy:false,last:null};
