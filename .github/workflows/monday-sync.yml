@@ -72,7 +72,7 @@ jobs:
         run: |
           node scripts/gh.mjs prep
           if [ -f ghtmp/todo.json ] && [ "$(cat ghtmp/todo.json)" != "[]" ]; then
-            pip install --quiet pymupdf
+            pip install --quiet pymupdf pillow pillow-heif || pip install --quiet pymupdf
             python3 scripts/gh_img.py
           fi
           node scripts/gh.mjs store

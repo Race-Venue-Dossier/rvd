@@ -2283,6 +2283,10 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 .ghsetg ul{margin:0;padding-left:16px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
 .ghnav{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
 .ghnav .sel{max-width:260px}
+.ghnr{display:flex;gap:8px;align-items:center;min-width:0}
+.ghedit{margin-top:12px}
+.ghedit .ghhin{margin:0 0 10px}
+.ghhow{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:1.45;color:var(--ink)}
 .ghtt{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:19px;margin:0}
 .ghlead{margin:6px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:86ch}
 .ghfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
@@ -2334,6 +2338,7 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
   .ghtbl .ghc2{display:none}
   .ghlb{margin-left:0}
   .ghnav .sel{max-width:none;flex:1;font-size:16px}
+  .ghnr{flex:1 1 100%}
   .ghdl{grid-template-columns:minmax(0,1fr);gap:2px}
   .ghdl dd{margin-bottom:6px}
   .ghph{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -2521,7 +2526,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='156ea2bfc4b1',UPD=0,UPDT=0;
+  var RVDB='1004c5a507d5',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7264,7 +7269,7 @@ function glyphIcons(root){
 
 /* ───────────── Team FEA · Gegenhang (Vonsie, 12.12.2026) ─────────────
    Unterseite von «Team FEA»: Gegenhang-Positionen pro Venue (Übersicht → Venue mit Karte, Standorten, Fotos).
-   Inhalt kommt verschlüsselt aus data/gh.enc (Action gh.mjs, Quelle: Datei «gegenhang_rvd.json» in monday), Fotos aus monasset/.
+   Inhalt kommt verschlüsselt aus data/gh.enc (Action gh.mjs, Quelle: monday-Board «RVD Gegenhang», dort wird bearbeitet), Fotos aus monasset/.
    viewTeam und render werden umhüllt, nicht umgeschrieben. Eigene Klicks laufen über data-gh. */
 var GH=null,GHP=null,GHMAPS={};
 if((location.hash||'')==='#gegenhang'){ S.tab='team'; S.tsub='gh'; }
@@ -7279,6 +7284,7 @@ var GHI={
   pin:'<svg class="ghi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-6.2 6.5-11.2A6.5 6.5 0 0 0 5.500 9.800C5.500 14.800 12 21 12 21z"/><circle cx="12" cy="9.800" r="2.300"/></svg>',
   ext:'<svg class="ghi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   doc:'<svg class="ghi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
+  edit:'<svg class="ghi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
   back:'<svg class="ghi" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
 };
 function ghLL(g){ return g[0].toFixed(5)+', '+g[1].toFixed(5); }
@@ -7299,6 +7305,20 @@ function ghSetCard(){
   return '<details class="ghset"><summary>Material: '+h(s.n)+'</summary><div class="ghsetg">'+s.gruppen.map(function(g){
     return '<div><p class="h3">'+h(g.n)+'</p><ul>'+g.items.map(function(i){ return '<li>'+h(i)+'</li>'; }).join('')+'</ul></div>'; }).join('')+'</div></details>';
 }
+function ghEditUrl(v){ return GH.edit?GH.edit+(v&&v.mid?'/pulses/'+encodeURIComponent(v.mid):''):''; }
+function ghEditBtn(v,t){ var u=ghEditUrl(v); return u?'<a class="btn sm" href="'+h(u)+'" target="_blank" rel="noopener">'+GHI.edit+t+'</a>':''; }
+function ghEditCard(){
+  if(!GH.edit) return '';
+  var w=GH.warn||[];
+  return '<details class="ghset"'+(w.length?' open':'')+'><summary>Inhalte bearbeiten'+(w.length?' · '+w.length+' Eingabe'+(w.length>1?'n':'')+' prüfen':'')+'</summary><div class="ghedit">'+
+    (w.length?'<ul class="ghhin">'+w.map(function(t){ return '<li>'+GHI.warn+'<span>'+h(t)+'</span></li>'; }).join('')+'</ul>':'')+
+    '<ul class="ghhow"><li>Gepflegt wird im monday-Board «RVD Gegenhang»: ein Element pro Venue, die Unterelemente sind die Standorte.</li>'+
+    '<li>Neues Venue: neues Element anlegen und «GPS Ortschaft» ausfüllen (Breite, Länge), damit die Karte den Ort zeigt.</li>'+
+    '<li>Fotos und PDFs in die Datei-Spalte ziehen. «Bildlegenden»: eine Zeile pro Foto, gleiche Reihenfolge wie die Fotos.</li>'+
+    '<li>«Hinweise»: ein Hinweis pro Zeile. Status «Entwurf» blendet ein Venue aus.</li>'+
+    '<li>Änderungen erscheinen hier nach dem nächsten Abgleich (alle 15 Minuten).</li></ul>'+
+    '<div class="ghfiles">'+ghEditBtn(null,'Board in monday öffnen')+'</div></div></details>';
+}
 function viewGh(){
   ghLoad();
   if(!GH) return '<section class="card"><div class="empty"><b>Gegenhang-Positionen</b>werden geladen …</div></section>';
@@ -7314,17 +7334,17 @@ function ghOverview(V){
       '<td class="c ghc2">'+v.pos.length+'</td><td class="wrap">'+ghDash(v.cov)+'</td><td class="ghc2">'+ghDash(v.dist)+'</td><td class="ghc3">'+ghDash(v.bw)+'</td><td class="wrap ghc3">'+ghDash(v.acc)+'</td><td class="ghc2">'+ghDash(v.stand)+'</td></tr>';
   }).join('');
   return '<section class="card"><div class="ch"><div><h2>Gegenhang-Positionen</h2><p>Videopositionen am Gegenhang für die Analyse der Abfahrtslinie. Venue antippen: Karte, Zugang, Sicht, Brennweite und Fotos pro Standort.</p></div>'+
-      (GH.set&&GH.set.pdf?'<div class="ctl"><button type="button" class="btn sm" data-act="zoom" data-v="monasset/'+GH.set.pdf+'.pdf">'+GHI.doc+'Gegenhang-Set (PDF)</button></div>':'')+'</div>'+
+      '<div class="ctl">'+(GH.set&&GH.set.pdf?'<button type="button" class="btn sm" data-act="zoom" data-v="monasset/'+GH.set.pdf+'.pdf">'+GHI.doc+'Gegenhang-Set (PDF)</button>':'')+ghEditBtn(null,'Bearbeiten')+'</div></div>'+
     '<div class="ghkp"><div><b>'+V.length+'</b><span>Venues</span></div><div><b>'+nP+'</b><span>Standorte</span></div><div><b>'+h(ghDate(GH.stand))+'</b><span>Stand</span></div></div>'+
     '<div class="tw"><table class="tbl ghtbl"><thead><tr><th>Venue</th><th class="c ghc2">Standorte</th><th>Sicht</th><th class="ghc2">Distanz</th><th class="ghc3">Brennweite</th><th class="ghc3">Zugang</th><th class="ghc2">Stand</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    ghSetCard()+'</section>';
+    ghSetCard()+ghEditCard()+'</section>';
 }
 function ghVenue(v,V){
   var i=V.indexOf(v),facts=[['Sicht',v.cov],['Distanz',v.dist],['Brennweite',v.bw],['Zugang',v.acc],['Empfang',v.netz],['Stand',v.stand]].filter(function(f){ return f[1]; });
   var hasLL=v.pos.some(function(p){ return p.gps; });
   var head='<section class="card ghhead"><div class="ghnav"><button type="button" class="btn sm" data-gh="back">'+GHI.back+'Alle Venues</button>'+
-      '<select class="sel" data-ghsel="1" aria-label="Venue wählen">'+V.map(function(x){ return '<option value="'+h(x.id)+'"'+(x===v?' selected':'')+'>'+h(x.n+(x.sub?' · '+x.sub:''))+'</option>'; }).join('')+'</select></div>'+
-    '<h2 class="ghtt">'+flag(v.nat)+' <span class="noi18n">'+h(v.n)+'</span>'+(v.sub?' <span class="pill">'+h(v.sub)+'</span>':'')+'</h2><p class="ghlead">'+h(v.kurz)+'</p>'+
+      '<span class="ghnr"><select class="sel" data-ghsel="1" aria-label="Venue wählen">'+V.map(function(x){ return '<option value="'+h(x.id)+'"'+(x===v?' selected':'')+'>'+h(x.n+(x.sub?' · '+x.sub:''))+'</option>'; }).join('')+'</select>'+ghEditBtn(v,'Bearbeiten')+'</span></div>'+
+    '<h2 class="ghtt">'+flag(v.nat)+' <span class="noi18n">'+h(v.n)+'</span>'+(v.sub?' <span class="pill">'+h(v.sub)+'</span>':'')+'</h2><p class="ghlead">'+h(v.kurz||'')+'</p>'+
     '<div class="ghfacts">'+facts.map(function(f){ return '<div><span class="ghk">'+f[0]+'</span><b>'+h(f[1])+'</b></div>'; }).join('')+'</div>'+
     (v.hin&&v.hin.length?'<ul class="ghhin">'+v.hin.map(function(t){ return '<li>'+GHI.warn+'<span>'+h(t)+'</span></li>'; }).join('')+'</ul>':'')+'</section>';
   var map='<section class="card ghmapc"><div class="ch"><div><h2>Karte</h2><p>'+(hasLL?'Nummern = Standorte, P = Parkplatz. Zum Zoomen in die Karte tippen.':'Für dieses Venue sind keine GPS-Punkte erfasst, Standorte über die Links bei den Positionen öffnen.')+'</p></div>'+
@@ -7343,10 +7363,12 @@ function ghVenue(v,V){
       (p.park?ghLocRow('Parkplatz',p.park,'P',p.parkN):'')+
       (p.links&&p.links.length?'<div class="ghloc"><span class="ghk">'+(p.gps?'Links':'Standort')+'</span><span class="ghlb">'+p.links.map(function(l){ return '<a class="btn sm" href="'+h(l.u)+'" target="_blank" rel="noopener">'+GHI.ext+h(l.t)+'</a>'; }).join('')+'</span></div>':'')+
       (p.hin&&p.hin.length?'<ul class="ghhin">'+p.hin.map(function(t){ return '<li>'+GHI.warn+'<span>'+h(t)+'</span></li>'; }).join('')+'</ul>':'')+
-      (p.img&&p.img.length?'<div class="ghph">'+p.img.map(ghFig).join('')+'</div>':'')+'</section>';
+      (p.img&&p.img.length?'<div class="ghph">'+p.img.map(ghFig).join('')+'</div>':'')+
+      (p.files&&p.files.length?'<div class="ghfiles">'+p.files.map(function(f){ return '<button type="button" class="btn sm" data-act="zoom" data-v="monasset/'+f.id+'.pdf">'+GHI.doc+h(f.n)+'</button>'; }).join('')+'</div>':'')+'</section>';
   }).join('');
   var nav='<div class="ghpn">'+(i>0?'<button type="button" class="btn" data-gh="open" data-v="'+h(V[i-1].id)+'">'+GHI.back+h(V[i-1].n+(V[i-1].sub?' · '+V[i-1].sub:''))+'</button>':'<span></span>')+
     (i<V.length-1?'<button type="button" class="btn ghnx" data-gh="open" data-v="'+h(V[i+1].id)+'">'+h(V[i+1].n+(V[i+1].sub?' · '+V[i+1].sub:''))+GHI.back+'</button>':'<span></span>')+'</div>';
+  if(!v.pos.length) pos='<section class="card"><div class="empty"><b>Noch keine Standorte</b>Im monday-Board beim Venue Unterelemente anlegen.</div></section>';
   return head+'<div class="ghgrid"><div class="ghl">'+map+'</div><div class="ghr">'+pos+'</div></div>'+nav;
 }
 /* Karte: gleiche Grundlage wie auf der Login-Seite (Esri-Satellit, scharfe Kacheln), auf die Ortschaft gezoomt.
