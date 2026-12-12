@@ -2270,15 +2270,18 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 /* Team FEA · Gegenhang (Vonsie, 12.12.2026) */
 .ghsw{display:flex;margin-left:auto;align-self:flex-end}
 .count+.ghsw{margin-left:8px}
-/* Gegenhang fällt auf: dunkelgraue Fläche, helle Schrift, in beiden Zuständen (Vonsie, 12.12.2026) */
-.ghsw .seg button.ghb{gap:6px;background:#3b4350;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-:root[data-ks="dark"] .ghsw .seg button.ghb{background:#d5dae2;color:#1a1f27}
-.ghsw .seg button.ghb:hover{filter:brightness(1.15)}
-.ghsw .seg button.ghb[aria-pressed="false"]{opacity:.92}
+.ghcta{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 13px;border-radius:9px;border:1px solid #2a303a;background:linear-gradient(180deg,#4b5362,#353c48);color:#fff;font:700 12.5px/1 var(--font);letter-spacing:.01em;cursor:pointer;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1px 2px rgba(16,20,28,.25);transition:filter .12s,transform .12s}
+.ghcta:hover{filter:brightness(1.12)}
+.ghcta:active{transform:translateY(1px)}
+.ghcta .ghi:last-child{transform:scaleX(-1);width:12px;height:12px;opacity:.65;margin-left:1px}
+.ghcta:hover .ghi:last-child{opacity:1}
+:root[data-ks="dark"] .ghcta{background:linear-gradient(180deg,#eef1f5,#d3d8e0);border-color:#c3c9d2;color:#1a1f27;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.ghret{height:34px}
 .ghbt{display:flex;flex-direction:column;gap:2px;align-self:center;padding-left:4px;min-width:0}
 .ghbt b{font-size:13.5px;font-weight:750}
 .ghbt span{font-size:11px;color:var(--muted)}
 .ghi{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ch p.ghsub1{max-width:none}
 .ghkp{display:flex;gap:26px;flex-wrap:wrap;margin:0 0 14px}
 .ghkp div{display:flex;flex-direction:column;gap:2px}
 .ghkp b{font-size:20px;font-weight:760;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
@@ -2560,7 +2563,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='eb67909d0a64',UPD=0,UPDT=0;
+  var RVDB='9c16dde86e62',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7365,9 +7368,11 @@ function ghLocRow(lab,g,k,name){
   return '<div class="ghloc"><span class="ghk">'+h(lab)+'</span><span class="ghll noi18n">'+ghLL(g)+'</span>'+(name?'<span class="mu">'+h(name)+'</span>':'')+
     '<span class="ghlb"><button type="button" class="btn sm" data-gh="fly" data-v="'+g[0]+','+g[1]+'">'+GHI.pin+'Auf der Karte</button><a class="btn sm" href="'+h(ghGm(g))+'" target="_blank" rel="noopener">'+GHI.ext+'Google Maps</a></span></div>';
 }
+/* Wechsel Einsatzplanung ↔ Gegenhang: ein einzelner, auffälliger Knopf statt Umschalter (Vonsie, 12.12.2026) */
 function ghSub(){
-  var on=S.tsub==='gh';
-  return '<div class="ghsw"><div class="seg" role="group" aria-label="Bereich"><button type="button" data-gh="sub" data-v="plan" aria-pressed="'+!on+'">Einsatzplanung</button><button type="button" class="ghb" data-gh="sub" data-v="gh" aria-pressed="'+on+'">'+GHI.pin+'Gegenhang</button></div></div>';
+  return S.tsub==='gh'
+    ?'<div class="ghsw"><button type="button" class="btn ghret" data-gh="sub" data-v="plan">'+GHI.back+'Einsatzplanung</button></div>'
+    :'<div class="ghsw"><button type="button" class="ghcta" data-gh="sub" data-v="gh">'+GHI.pin+'<span>Gegenhang</span>'+GHI.back+'</button></div>';
 }
 function ghSetCard(){
   var s=GH.set; if(!s) return '';
@@ -7414,7 +7419,7 @@ function ghOverview(V){
     return '<tr class="click" data-gh="open" data-v="'+h(v.id)+'"><td><button type="button" class="evname" data-gh="open" data-v="'+h(v.id)+'">'+flag(v.nat)+' <span class="noi18n">'+h(v.n)+'</span></button>'+(v.sub?' <span class="pill">'+h(v.sub)+'</span>':'')+'</td>'+
       '<td class="c ghc2"><span class="ghcnt">'+v.pos.length+'</span></td><td class="wrap">'+ghCov(v.cov)+'</td><td class="r ghc2">'+ghDist(v.dist)+'</td><td class="r ghc3">'+ghBw(v.bw)+'</td><td class="wrap ghc3 ghacc">'+ghDash(v.acc)+'</td><td class="r ghc2 ghst">'+ghStand(v.stand)+'</td></tr>';
   }).join('');
-  return '<section class="card"><div class="ch"><div><h2>Gegenhang-Positionen</h2><p>Videopositionen am Gegenhang für die Analyse der Abfahrtslinie. Venue antippen: Karte, Zugang, Sicht, Brennweite und Fotos pro Standort.</p></div>'+
+  return '<section class="card"><div class="ch"><div><h2>Gegenhang-Positionen</h2><p class="ghsub1">Videopositionen am Gegenhang für die Analyse der Abfahrtslinie. Venue antippen: Karte, Zugang, Sicht, Brennweite und Fotos pro Standort.</p></div>'+
       '<div class="ctl">'+(GH.set&&GH.set.pdf?'<button type="button" class="btn sm" data-act="zoom" data-v="monasset/'+GH.set.pdf+'.pdf">'+GHI.doc+'Gegenhang-Set (PDF)</button>':'')+ghEditBtn(null,'Bearbeiten')+'</div></div>'+
     '<div class="ghkp"><div><b>'+V.length+'</b><span>Venues</span></div><div><b>'+nP+'</b><span>Standorte</span></div><div><b>'+h(ghDate(GH.stand))+'</b><span>Stand</span></div></div>'+
     '<div class="ghallw"><div class="ghmap ghall" id="ghmapall"></div><div class="ghallc"><button type="button" class="btn sm" data-gh="alleu">Alpen</button><button type="button" class="btn sm" data-gh="allw">Alle Venues</button></div></div>'+
@@ -7927,6 +7932,10 @@ function pickSeason(){
   ss.slice().reverse().forEach(function(s){ if(cur) return; var last=S.events.filter(function(e){return e.season===s;}).reduce(function(m,e){return e.to>m?e.to:m;},''); if(last>=t) cur=s; });
   S.season=cur||ss[0];
 }
+/* Beim Öffnen der Seite immer die aktuelle Saison, nicht die zuletzt gewählte (Vonsie, 12.12.2026).
+   Innerhalb der Sitzung bleibt die Wahl erhalten; Direkt-Links setzen ihre Saison danach selbst. */
+var _pickSeason0=pickSeason,_pickSeasonFirst=true;
+pickSeason=function(){ if(_pickSeasonFirst&&seasons().length){ _pickSeasonFirst=false; S.season=null; } return _pickSeason0.apply(this,arguments); };
 function docsOf(snap){ return snap.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }); }
 function start(){
   render(); i18nStart();
