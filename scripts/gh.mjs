@@ -12,10 +12,10 @@ const TOKEN = process.env.MONDAY_TOKEN, PASS = process.env.RVD_PASS, MODE = proc
 const BOARD = 18443922761, SETITEM = 18021249954, MAXNEW = 60;
 const EDIT = 'https://swiss-ski.monday.com/boards/' + BOARD;
 const VC = { show: 'color_mm9zyqxd', sub: 'text_mm9zv5r1', nat: 'text_mm9zpm1v', kurz: 'long_text_mm9zt1x1', cov: 'text_mm9zmyy3', dist: 'text_mm9ztq63', bw: 'text_mm9zndg7',
-  acc: 'text_mm9zbznc', netz: 'text_mm9zfd85', stand: 'text_mm9zczey', hin: 'long_text_mm9zhne6', ort: 'text_mm9zsaa1', park: 'text_mm9zepd1', parkN: 'text_mm9z1zkv', file: 'file_mm9zzaa0', cap: 'long_text_mm9z174y' };
+  acc: 'text_mm9zbznc', netz: 'text_mm9zfd85', stand: 'text_mm9zczey', hin: 'long_text_mm9zhne6', ort: 'text_mm9zsaa1', park: 'text_mm9zepd1', parkN: 'text_mm9z1zkv', file: 'file_mm9zzaa0', cap: 'long_text_mm9z174y', upd: 'pulse_updated_mm9zk3ex' };
 const PC = { ab: 'text_mm9zs4jv', zu: 'long_text_mm9ztaja', si: 'long_text_mm9zdkj1', gps: 'text_mm9ztgmq', alt: 'text_mm9zm2f9', altN: 'text_mm9zsfnj', park: 'text_mm9zkgqc', parkN: 'text_mm9zvvz9',
   dist: 'text_mm9zvqfm', bw: 'text_mm9zs4hg', cam: 'text_mm9z1wmz', zeit: 'text_mm9zv4qd', netz: 'long_text_mm9zw370', wer: 'text_mm9zpa4g', stand: 'text_mm9zqvze', hin: 'long_text_mm9z51k8',
-  links: 'long_text_mm9zya48', file: 'file_mm9zz7gc', cap: 'long_text_mm9zspb5' };
+  links: 'long_text_mm9zya48', file: 'file_mm9zz7gc', cap: 'long_text_mm9zspb5', upd: 'pulse_updated_mm9ze7pf' };
 const IMGX = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif'];
 if (!PASS || !fs.existsSync('key.json')) { console.log('gh: nichts zu tun'); process.exit(0); }
 const kj = JSON.parse(fs.readFileSync('key.json', 'utf8'));
@@ -66,6 +66,12 @@ function fileList(it, colId, caps) {
   }
   return { img, files };
 }
+// letzte Änderung eines Elements: Spalte «Zuletzt geändert» (mit Person), sonst updated_at des Elements
+function updOf(it, colId) {
+  const cv = (it.column_values || []).find(c => c.id === colId); let o = {}; try { o = JSON.parse((cv && cv.value) || '{}') || {}; } catch (e) {}
+  return { t: String(o.updated_at || it.updated_at || ''), uid: num(o.updater_id) || '' };
+}
+const chDate = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' }); };
 export function build(items, warn) {
   const V = [], used = new Set();
   for (const it of items) {
@@ -76,12 +82,13 @@ export function build(items, warn) {
     const f = fileList(it, VC.file, c[VC.cap]);
     const v = { id, mid: String(it.id), n: name, nat: /^[A-Za-z]{3}$/.test(c[VC.nat]) ? c[VC.nat].toUpperCase() : '', sp: 'a', kurz: c[VC.kurz], cov: c[VC.cov], dist: c[VC.dist], bw: c[VC.bw], acc: c[VC.acc], netz: c[VC.netz], stand: c[VC.stand], hin: lines(c[VC.hin]), img: f.img, files: f.files, pos: [] };
     if (sub) v.sub = sub;
+    let up = updOf(it, VC.upd);
     const ort = ll(c[VC.ort]); if (ort) v.ort = ort; else warn.push(tag + ': «GPS Ortschaft» ' + (c[VC.ort] ? 'nicht lesbar' : 'fehlt') + ' (Karte ohne Ausschnitt)');
     const pk = ll(c[VC.park]); if (pk) { v.park = pk; v.parkN = c[VC.parkN]; } else if (c[VC.park]) warn.push(tag + ': «GPS Parkplatz» nicht lesbar');
     for (const s of it.subitems || []) {
       const d = {}; for (const cv of s.column_values || []) d[cv.id] = txt(cv.text);
       const pn = txt(s.name); if (!pn) continue;
-      const pf = fileList(s, PC.file, d[PC.cap]);
+      const pf = fileList(s, PC.file, d[PC.cap]), pu = updOf(s, PC.upd); if (pu.t > up.t) up = pu;
       const p = { n: pn, mid: String(s.id), ab: d[PC.ab], zu: d[PC.zu], si: d[PC.si], dist: d[PC.dist], bw: d[PC.bw], cam: d[PC.cam], zeit: d[PC.zeit], netz: d[PC.netz], wer: d[PC.wer], stand: d[PC.stand], hin: lines(d[PC.hin]), img: pf.img, files: pf.files, alt: [], links: [] };
       for (const [k, lab] of [['gps', 'GPS Standort'], ['alt', 'GPS Alternative'], ['park', 'GPS Parkplatz']]) {
         const g = ll(d[PC[k]]);
@@ -94,6 +101,7 @@ export function build(items, warn) {
       }
       v.pos.push(p);
     }
+    if (up.t) v.upd = { t: up.t, d: chDate(up.t), uid: up.uid };
     V.push(v);
   }
   V.sort((a, b) => (a.n + ' ' + (a.sub || '')).localeCompare(b.n + ' ' + (b.sub || ''), 'de'));
@@ -119,9 +127,13 @@ async function prep() {
   const cur = readCur(), items = await readBoard(), warn = [];
   const venues = build(items, warn);
   if (!venues.length) { console.log('gh: Board ohne Venues, alter Stand bleibt'); return; }
-  let last = ''; for (const it of items) for (const x of [it, ...(it.subitems || [])]) if (String(x.updated_at || '') > last) last = String(x.updated_at);
+  // Stand der Seite = jüngste Änderung an einem sichtbaren Venue; Namen der Bearbeitenden nachschlagen
+  let last = ''; for (const v of venues) if (v.upd && v.upd.t > last) last = v.upd.t;
+  const uids = [...new Set(venues.map(v => v.upd && v.upd.uid).filter(Boolean))], who = new Map();
+  if (uids.length) { try { const u = await gql('query($ids:[ID!]){ users(ids:$ids){ id name } }', { ids: uids }); for (const x of u.users || []) who.set(String(x.id), txt(x.name)); } catch (e) { console.log('gh: Namen nicht lesbar'); } }
+  for (const v of venues) if (v.upd) { const by = who.get(v.upd.uid); v.upd = by ? { d: v.upd.d, by } : { d: v.upd.d }; }
   let set = cur && cur.set; if (!set) { try { set = await setFromFile(); } catch (e) { set = null; } }
-  const j = { v: 2, stand: last.slice(0, 10), quelle: 'monday-Board «RVD Gegenhang»', edit: EDIT, venues, warn: warn.slice(0, 40) };
+  const j = { v: 2, stand: chDate(last) || last.slice(0, 10), quelle: 'monday-Board «RVD Gegenhang»', edit: EDIT, venues, warn: warn.slice(0, 40) };
   if (set) j.set = set;
   j._h = crypto.createHash('sha256').update(JSON.stringify(j)).digest('hex');
   const R = refs(j), miss = [...R.keys()].filter(id => !fs.existsSync('monasset/' + id + '.enc'));
