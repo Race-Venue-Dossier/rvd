@@ -1,7 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#DA291C"/>
-  <path d="M18 9 H39 L48 18 V53 a3 3 0 0 1 -3 3 H18 a3 3 0 0 1 -3 -3 V12 a3 3 0 0 1 3 -3Z" fill="#fff"/>
-  <path d="M39 9 V16 a2 2 0 0 0 2 2 H48Z" fill="#C9D0DA"/>
-  <path d="M18 46 L26 33 L30 38 L36 28 L45 46Z" fill="#14181f"/>
-  <circle cx="36" cy="21" r="3.5" fill="#DA291C"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App-Icon Race Venue Dossier: gleiche Familie wie Gate-to-Gate (Rot-Verlauf, weisses Zeichen). Vollflächig, iOS/Android runden selbst. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DC3330"/><stop offset="1" stop-color="#8C1E2C"/></linearGradient>
+    <filter id="k" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <clipPath id="pin"><circle cx="256" cy="214" r="86"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" filter="url(#k)"/>
+  <!-- Ortsmarke -->
+  <path d="M256 82c-73 0-132 59-132 132 0 92 104 196 124 214a12 12 0 0 0 16 0c20-18 124-122 124-214 0-73-59-132-132-132z" fill="#fff"/>
+  <!-- Berg in der Marke -->
+  <circle cx="256" cy="214" r="84" fill="#C42230"/>
+  <g clip-path="url(#pin)">
+    <path d="M160 262 L226 196 L246 220 L282 170 L352 262 L352 310 L160 310Z" fill="#fff"/>
+  </g>
 </svg>
