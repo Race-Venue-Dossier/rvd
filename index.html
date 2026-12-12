@@ -2282,10 +2282,6 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 .ghbt span{font-size:11px;color:var(--muted)}
 .ghi{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ch p.ghsub1{max-width:none}
-.ghkp{display:flex;gap:26px;flex-wrap:wrap;margin:0 0 14px}
-.ghkp div{display:flex;flex-direction:column;gap:2px}
-.ghkp b{font-size:20px;font-weight:760;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
-.ghkp span{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .ghtbl td{font-size:12.5px;padding:11px 12px;font-variant-numeric:tabular-nums}
 .ghtbl th{padding-inline:12px}
 .ghtbl th.r,.ghtbl td.r{text-align:right}
@@ -2296,8 +2292,6 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 .ghtbl .ghacc{color:var(--ink-2)}
 .ghtbl .ghst{color:var(--ink-2);font-weight:600}
 .ghcnt{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;font-weight:800;color:var(--ink-2)}
-.ghcov{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
-.ghcov .ghv{min-width:62px}
 .ghbar{position:relative;flex:none;width:54px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .ghbar i{position:absolute;inset:0 auto 0 0;background:var(--red);opacity:.38;border-radius:3px}
 .ghbar i.lo{opacity:1}
@@ -2415,6 +2409,29 @@ html.pwa .daynav,html.pwa .impb{top:var(--barh,62px)}
 }
 /* rote Leiste unter der Uhrzeit bleibt auch bei ausgeblendeter Kopfzeile */
 html.pwa body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:45;background:linear-gradient(180deg,#DA291C,#C21F17);pointer-events:none}
+
+/* Gegenhang-Übersicht: Kennzahlen und Knöpfe in einer Zeile, Pfeil am Zeilenende, Balken-Spalte, Saison-Punkte (Vonsie, 13.12.2026) */
+.ghtop{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:0 0 12px}
+.ghtop .ctl{margin-left:auto}
+.ghkp{display:flex;gap:6px;flex-wrap:wrap}
+.ghkp span{display:inline-flex;align-items:baseline;gap:5px;height:28px;line-height:28px;padding:0 11px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.ghkp b{font-size:13px;font-weight:780;color:var(--ink);font-variant-numeric:tabular-nums}
+.ghtbl .evname::after{display:none}
+.ghtbl td.ghcb{width:54px;padding-left:0}
+.ghtbl td.ghcb .ghbar{display:block}
+.ghtbl td.wrap:has(+td.ghcb){min-width:0;width:1%;white-space:nowrap;padding-right:16px}
+.ghtbl td.ghcb+td{padding-left:22px}
+.ghtbl td.ghch,.ghtbl th.ghch{width:26px;padding-left:0;text-align:right}
+.ghtbl td.ghch .ghi{width:13px;height:13px;transform:scaleX(-1);color:var(--red);opacity:.55;transition:transform .15s,opacity .15s;vertical-align:middle}
+.ghtbl tr.click:hover td.ghch .ghi{opacity:1;transform:scaleX(-1) translateX(-3px)}
+.ghall .ghsat{filter:brightness(.7) saturate(.75)}
+.ghmk.dot.off{background:rgba(20,24,31,.35);border-color:rgba(255,255,255,.9);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.leaflet-tooltip.ghtip{background:#14181f;border-color:#14181f;color:#fff;font:700 12px/1.2 var(--font);padding:6px 9px;border-radius:7px;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.leaflet-tooltip-top.ghtip:before{border-top-color:#14181f}
+.ghleg{position:absolute;left:10px;bottom:10px;z-index:1;display:flex;gap:12px;padding:6px 10px;border-radius:8px;background:rgba(15,19,26,.72);color:#fff;font-size:11px;font-weight:600;pointer-events:none}
+.ghleg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ghleg .ghmk.dot{width:11px;height:11px;border-width:1.5px;box-shadow:none}
+@media (max-width:700px){ .ghtbl td.ghcb,.ghtbl th.ghch,.ghtbl td.ghch{display:none} .ghleg{gap:9px;font-size:10.5px} .ghtbl td.wrap:has(+td.ghcb){white-space:normal;width:auto;padding-right:9px} .ghtop .ctl{margin-left:0} .ghkp span{height:26px;line-height:26px;padding:0 9px} }
 
 </style>
 
@@ -2563,7 +2580,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='9c16dde86e62',UPD=0,UPDT=0;
+  var RVDB='c53c0f702fd5',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7355,7 +7372,18 @@ function ghCov(t){
   if(!t) return ghDash('');
   var m=/^(ca\.\s*)?(\d{1,3})(?:\s*[–-]\s*(\d{1,3}))?\s*%(.*)$/.exec(t.trim()); if(!m) return h(t);
   var a=Math.min(100,+m[2]),b=Math.min(100,+(m[3]||m[2]));
-  return '<span class="ghcov"><b class="ghv">'+h((m[1]||'')+m[2]+(m[3]?'–'+m[3]:''))+' %</b><span class="ghbar" aria-hidden="true"><i style="width:'+b+'%"></i><i class="lo" style="width:'+a+'%"></i></span>'+(m[4].trim()?' <span class="ghu">'+h(m[4].trim())+'</span>':'')+'</span>';
+  return '<b class="ghv">'+h((m[1]||'')+m[2]+(m[3]?'–'+m[3]:''))+' %</b>'+(m[4].trim()?' <span class="ghu">'+h(m[4].trim())+'</span>':'');
+}
+/* Balken zur Sicht in eigener schmaler Spalte, damit Text- und Prozentzeilen gleich ausgerichtet sind (Vonsie, 13.12.2026) */
+function ghCovBar(t){
+  var m=/^(?:ca\.\s*)?(\d{1,3})(?:\s*[–-]\s*(\d{1,3}))?\s*%/.exec(String(t||'').trim()); if(!m) return '';
+  var a=Math.min(100,+m[1]),b=Math.min(100,+(m[2]||m[1]));
+  return '<span class="ghbar" aria-hidden="true"><i style="width:'+b+'%"></i><i class="lo" style="width:'+a+'%"></i></span>';
+}
+/* Venues mit Abfahrt oder Super-G in der gewählten Saison (für die Übersichtskarte) */
+function ghSeasonIds(){
+  var o={},n=0; (S.events||[]).forEach(function(e){ if(e.season!==S.season) return; var v=ghForEv(e); if(v&&!o[v.id]){ o[v.id]=1; n++; } });
+  return n?o:null;
 }
 var GHMON={januar:'Jan.',februar:'Feb.',april:'Apr.',august:'Aug.',september:'Sept.',oktober:'Okt.',november:'Nov.',dezember:'Dez.'};
 function ghStand(t){
@@ -7417,13 +7445,15 @@ function ghOverview(V){
   var nP=V.reduce(function(n,v){ return n+v.pos.length; },0);
   var rows=V.map(function(v){
     return '<tr class="click" data-gh="open" data-v="'+h(v.id)+'"><td><button type="button" class="evname" data-gh="open" data-v="'+h(v.id)+'">'+flag(v.nat)+' <span class="noi18n">'+h(v.n)+'</span></button>'+(v.sub?' <span class="pill">'+h(v.sub)+'</span>':'')+'</td>'+
-      '<td class="c ghc2"><span class="ghcnt">'+v.pos.length+'</span></td><td class="wrap">'+ghCov(v.cov)+'</td><td class="r ghc2">'+ghDist(v.dist)+'</td><td class="r ghc3">'+ghBw(v.bw)+'</td><td class="wrap ghc3 ghacc">'+ghDash(v.acc)+'</td><td class="r ghc2 ghst">'+ghStand(v.stand)+'</td></tr>';
+      '<td class="c ghc2"><span class="ghcnt">'+v.pos.length+'</span></td><td class="wrap">'+ghCov(v.cov)+'</td><td class="ghcb">'+ghCovBar(v.cov)+'</td><td class="r ghc2">'+ghDist(v.dist)+'</td><td class="r ghc3">'+ghBw(v.bw)+'</td><td class="wrap ghc3 ghacc">'+ghDash(v.acc)+'</td><td class="r ghc2 ghst">'+ghStand(v.stand)+'</td><td class="ghch" aria-hidden="true">'+GHI.back+'</td></tr>';
   }).join('');
-  return '<section class="card"><div class="ch"><div><h2>Gegenhang-Positionen</h2><p class="ghsub1">Videopositionen am Gegenhang für die Analyse der Abfahrtslinie. Venue antippen: Karte, Zugang, Sicht, Brennweite und Fotos pro Standort.</p></div>'+
+  var sea=ghSeasonIds();
+  /* Titel steht nur noch in der Leiste oben; die Karte beginnt mit Kennzahlen und Knöpfen in einer Zeile (Vonsie, 13.12.2026) */
+  return '<section class="card"><div class="ghtop"><div class="ghkp"><span><b>'+V.length+'</b> Venues</span><span><b>'+nP+'</b> Standorte</span><span>Stand <b>'+h(ghDate(GH.stand))+'</b></span></div>'+
       '<div class="ctl">'+(GH.set&&GH.set.pdf?'<button type="button" class="btn sm" data-act="zoom" data-v="monasset/'+GH.set.pdf+'.pdf">'+GHI.doc+'Gegenhang-Set (PDF)</button>':'')+ghEditBtn(null,'Bearbeiten')+'</div></div>'+
-    '<div class="ghkp"><div><b>'+V.length+'</b><span>Venues</span></div><div><b>'+nP+'</b><span>Standorte</span></div><div><b>'+h(ghDate(GH.stand))+'</b><span>Stand</span></div></div>'+
-    '<div class="ghallw"><div class="ghmap ghall" id="ghmapall"></div><div class="ghallc"><button type="button" class="btn sm" data-gh="alleu">Alpen</button><button type="button" class="btn sm" data-gh="allw">Alle Venues</button></div></div>'+
-    '<div class="tw"><table class="tbl ghtbl"><thead><tr><th>Venue</th><th class="c ghc2">Standorte</th><th>Sicht</th><th class="r ghc2">Distanz</th><th class="r ghc3">Brennweite</th><th class="ghc3">Zugang</th><th class="r ghc2">Stand</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div class="ghallw"><div class="ghmap ghall" id="ghmapall"></div><div class="ghallc"><button type="button" class="btn sm" data-gh="alleu">Alpen</button><button type="button" class="btn sm" data-gh="allw">Alle Venues</button></div>'+
+      (sea?'<div class="ghleg"><span><i class="ghmk dot"></i>Speed-Rennen '+h(S.season||'')+'</span><span><i class="ghmk dot off"></i>übrige Venues</span></div>':'')+'</div>'+
+    '<div class="tw"><table class="tbl ghtbl"><thead><tr><th>Venue</th><th class="c ghc2">Standorte</th><th colspan="2">Sicht</th><th class="r ghc2">Distanz</th><th class="r ghc3">Brennweite</th><th class="ghc3">Zugang</th><th class="r ghc2">Stand</th><th class="ghch"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     ghSetCard()+ghEditCard()+'</section>';
 }
 function ghVenue(v,V){
@@ -7494,7 +7524,7 @@ function ghMapShow(){
 function ghAllShow(){
   var ph=document.getElementById('ghmapall'); if(!ph||!GH||!GH.venues) return;
   var m=GHMAPS['*'];
-  if(m){ if(m.el.parentNode!==ph) ph.appendChild(m.el); setTimeout(m.fit,0); return; }
+  if(m){ if(m.el.parentNode!==ph) ph.appendChild(m.el); m.paint(); setTimeout(m.fit,0); return; }
   if(typeof loadLeaflet!=='function') return;
   loadLeaflet().then(function(L){
     var ph=document.getElementById('ghmapall'); if(!ph||GHMAPS['*']) return ghAllShow();
@@ -7502,25 +7532,30 @@ function ghAllShow(){
     var map=L.map(el,{zoomControl:true,attributionControl:true,scrollWheelZoom:false,zoomSnap:0.25,minZoom:2,maxZoom:13,worldCopyJump:true});
     map.attributionControl.setPrefix(false);
     if(!L.GridLayer.prototype._rvdSeam){ var it=L.GridLayer.prototype._initTile; L.GridLayer.include({_rvdSeam:true,_initTile:function(tile){ it.call(this,tile); var z=this.getTileSize(); tile.style.width=(z.x+1)+'px'; tile.style.height=(z.y+1)+'px'; }}); }
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Bild: Esri, Maxar, Earthstar Geographics',tileSize:128,zoomOffset:1,detectRetina:true,maxNativeZoom:16,maxZoom:13,keepBuffer:3}).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Bild: Esri, Maxar, Earthstar Geographics',className:'ghsat',tileSize:128,zoomOffset:1,detectRetina:true,maxNativeZoom:16,maxZoom:13,keepBuffer:3}).addTo(map);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:15,maxZoom:13,opacity:.9}).addTo(map);
-    var G={},all=[],eu=[];
+    var G={},all=[],eu=[],MK=[],tipK=null,touch=window.matchMedia&&window.matchMedia('(hover: none)').matches;
     GH.venues.forEach(function(v){ if(!v.ort) return; var k=v.ort[0].toFixed(2)+','+v.ort[1].toFixed(2); (G[k]=G[k]||{g:v.ort,vs:[]}).vs.push(v); });
     Object.keys(G).forEach(function(k){
       var o=G[k],mm=L.marker(o.g,{icon:L.divIcon({className:'',html:'<span class="ghmk dot"></span>',iconSize:[16,16],iconAnchor:[8,8]}),keyboard:false}).addTo(map);
-      mm.bindTooltip(o.vs.map(function(v){ return v.n+(v.sub?' · '+v.sub:''); }).join(' / '),{direction:'top',offset:[0,-8]});
-      mm.on('click',function(){ S.ghV=o.vs[0].id; render(); window.scrollTo(0,0); });
+      mm.bindTooltip(o.vs.map(function(v){ return v.n+(v.sub?' · '+v.sub:''); }).join(' / '),{direction:'top',offset:[0,-8],className:'ghtip'});
+      /* Handy: erstes Antippen zeigt den Namen, das zweite öffnet das Venue */
+      mm.on('click',function(){ if(touch&&tipK!==k){ tipK=k; mm.openTooltip(); return; } tipK=null; S.ghV=o.vs[0].id; render(); window.scrollTo(0,0); });
+      MK.push({m:mm,vs:o.vs});
       all.push(o.g); if(o.g[1]>5&&o.g[1]<15.5&&o.g[0]>44&&o.g[0]<48.6) eu.push(o.g);
     });
     if(!all.length) all=[[46.8,8.2]]; if(!eu.length) eu=all;
     /* Ausschnitt (Alpen oder alle) nach jeder Grössenänderung und nach dem Wiedereinhängen neu einpassen, bis jemand die Karte selbst bewegt */
     var M={map:map,el:el,all:all,eu:eu,cur:'eu',own:false};
+    /* gefüllt = Venue mit Speed-Rennen in der gewählten Saison, hohl = übrige */
+    M.paint=function(){ var ids=ghSeasonIds(); MK.forEach(function(x){ var e=x.m.getElement(),d=e&&e.querySelector('.ghmk'); if(d) d.classList.toggle('off',!!ids&&!x.vs.some(function(v){ return ids[v.id]; })); x.m.setZIndexOffset(ids&&x.vs.some(function(v){ return ids[v.id]; })?500:0); }); };
+    map.on('click',function(){ tipK=null; });
     M.fit=function(){ if(!el.offsetWidth) return; map.invalidateSize({pan:false}); if(!M.own) map.fitBounds(M[M.cur],{padding:[34,34],maxZoom:9,animate:false}); };
     ['mousedown','touchstart','wheel'].forEach(function(t){ el.addEventListener(t,function(){ M.own=true; },{passive:true}); });
     map.on('click',function(){ map.scrollWheelZoom.enable(); }); el.addEventListener('mouseleave',function(){ map.scrollWheelZoom.disable(); });
     GHMAPS['*']=M;
     if(window.ResizeObserver) new ResizeObserver(M.fit).observe(el);
-    map.setView(eu[0],6,{animate:false}); setTimeout(M.fit,0);
+    map.setView(eu[0],6,{animate:false}); M.paint(); setTimeout(M.fit,0);
   },function(){ var ph=document.getElementById('ghmapall'); if(ph) ph.innerHTML='<div class="ghmapx">Die Karte konnte nicht geladen werden (keine Verbindung).</div>'; });
 }
 function ghCur(){ var ph=document.getElementById('ghmap'); return ph&&GHMAPS[ph.getAttribute('data-v')]; }
