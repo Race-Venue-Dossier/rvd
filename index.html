@@ -2640,7 +2640,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='707c1a79b878',UPD=0,UPDT=0;
+  var RVDB='ef99d07301df',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -5461,8 +5461,8 @@ var VALIAS={garmischpartenkirchen:'garmisch',andorra:'soldeu',grandvalira:'solde
 var VKC={};
 function vkey(n){ n=String(n||''); var c=VKC[n]; if(c!==undefined) return c; var f=lfold(n.split(/[\/,(]| - /)[0]).replace(/ /g,''); return VKC[n]=VALIAS[f]||f; }
 var SPDD={DH:1,SG:1},TECD={GS:1,SL:1};
-/* Zurückgetreten: nicht mehr in der Vorschau (Resultate und Profile bleiben) */
-var VRET={'Lara Gut-Behrami':1,'Niels Hintermann':1,'Andrea Ellenberger':1,'Vivianne Haerri':1,'Cedric Noger':1,'Daniele Sette':1};
+/* Zurückgetreten: nicht mehr in der Vorschau und nicht in der Tabelle «SUI-Ränge» (Resultate und Profile bleiben; Haehlen 13.12.2026) */
+var VRET={'Lara Gut-Behrami':1,'Niels Hintermann':1,'Andrea Ellenberger':1,'Vivianne Haerri':1,'Cedric Noger':1,'Daniele Sette':1,'Joana Haehlen':1,'Joana Hählen':1,'Michelle Gisin':1,'Nathalie Groebli':1,'Noemie Kolly':1};
 /* Gleiche Kurssetzer unter verschiedenen Schreibweisen (Kurzform, Umlaut, Tippfehler) zusammenführen (Vonsie, 12.10.2026) */
 var SNFIX={'Pete Anderson':'Peter Anderson','Alex Berthold':'Alexander Berthold','Ivo Borisov':'Ivailo Borisov','Tim Cafe':'Tim Café','Poul Epstein':'Paul Epstein','Andy Evers':'Andreas Evers','Andi Furbeck':'Andreas Furbeck',
   'Valter Girardi':'Walter Girardi','Alek Glebov':'Alec Glebov','Sergei Komarov':'Sergey Komarov','Helmuth Krug':'Helmut Krug','Joergen Nordlund':'Jørgen Nordlund','Jorgen Nordlund':'Jørgen Nordlund',
@@ -5821,7 +5821,7 @@ function jahresCard(ev){
     L.forEach(function(o){ (o.sui||[]).forEach(function(a){ nst[a.n]=(nst[a.n]||0)+1; }); });
     /* nicht mehr Aktive (kein Rennen in den 12 Monaten davor oder zurückgetreten) ans Ende und blasser (Vonsie, 26.11.2026) */
     var jAct=function(n){ return !VRET[n]&&(RA[n]||[]).some(function(x){ return x.d>=cutS&&x.d<ev.frm; }); };
-    var NL=Object.keys(names).filter(function(n){ return nst[n]>=2||jAct(n); }).sort(function(a,b){ return (jAct(b)?1:0)-(jAct(a)?1:0)||lnCmp(a,b); }),done=L.filter(function(o){return o.sui&&(jopen||!jold(o));});
+    var NL=Object.keys(names).filter(function(n){ return !VRET[n]&&(nst[n]>=2||jAct(n)); }).sort(function(a,b){ return (jAct(b)?1:0)-(jAct(a)?1:0)||lnCmp(a,b); }),done=L.filter(function(o){return o.sui&&(jopen||!jold(o));});
     var NX=Object.keys(names).length-NL.length;
     var t2='';
     if(NL.length&&done.length){
