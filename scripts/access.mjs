@@ -22,7 +22,10 @@ if (!PASS) { console.log('Zugriffe: RVD_PASS fehlt'); process.exit(0); }
 
 // ── Regeln: Gruppe aus der Login-Liste → Bereiche ──
 const SEGS = ['MS', 'MT', 'WS', 'WT'];
-const ALL_NAMES = /reusser|flatscher/i;            // dürfen Männer und Frauen sehen (ohne FEA-Seiten)
+// Personen, die Männer und Frauen sehen dürfen (ohne FEA-Seiten). Nur als Hash, weil das Repo öffentlich ist
+// (Härtung 15.12.2026): sha256('rvd-n:' + Namensteil klein). Neue Person: Hash des Nachnamens ergänzen.
+const ALL_H = new Set(['c50a0507106ab270aa58a468d118820d1085c4f1f4a507b106bb58ab8e21ce7a', '96ecbc953a5bdbe3402774b101e09d7e7e17c5b71c1aa8ff98e630ae5850dedc']);
+const ALL_NAMES = { test: n => String(n || '').toLowerCase().split(/[^a-zäöüéèàç]+/).some(w => w && ALL_H.has(crypto.createHash('sha256').update('rvd-n:' + w).digest('hex'))) };
 function rules(groups) {
   const s = new Set();
   for (const g0 of groups) {
@@ -261,20 +264,27 @@ for (const f of Object.keys(state.f)) if (!keepFiles.has(f)) delete state.f[f];
 }
 // ── Schlüsselbund: pro Person mit ihrem Passwort verschlüsselt ──
 const KR = P('data/keyring.json');
+// Härtung 15.12.2026 (v2): Kennung = PBKDF2 der E-Mail mit Salz (keine Liste per einfachem Hash prüfbar),
+// Personenschlüssel mit 600'000 Iterationen. Beim Wechsel von v1 werden alle Einträge neu verpackt.
+const KRV = 2, KRITER = 600000, IDITER = 100000;
 let kr = { v: 1, iter: 210000, u: {} }; try { kr = JSON.parse(fs.readFileSync(KR, 'utf8')); } catch (e) {}
+const krUp = kr.v !== KRV || kr.iter !== KRITER || !kr.idS || kr.idIter !== IDITER;
+const idS = krUp ? crypto.randomBytes(16).toString('base64') : kr.idS;
+const idOf = mail => crypto.pbkdf2Sync(mail, Buffer.from(idS, 'base64'), IDITER, 32, 'sha256').toString('hex');
 const nu = {};
 for (const u of users) {
-  const id = crypto.createHash('sha256').update(u.email).digest('hex');
+  const id = idOf(u.email);
   const combo = u.admin ? '' : u.segs.join('-');
   const payload = { n: u.name, a: u.admin ? 1 : 0, c: combo, s: u.segs, k: {} };
   if (u.admin) payload.m = K.toString('base64');
   else { payload.k['c:' + combo] = subKey('combo:' + combo).toString('base64'); for (const s of u.segs) payload.k[s] = subKey('seg:' + s).toString('base64'); }
   const pj = JSON.stringify(payload), f = fp(Buffer.from(u.email + '\n' + u.pw + '\n' + pj));
-  if (kr.u[id] && kr.u[id].f === f) { nu[id] = kr.u[id]; continue; }
-  const salt = crypto.randomBytes(16), wk = crypto.pbkdf2Sync(u.pw, salt, kr.iter, 32, 'sha256');
+  if (!krUp && kr.u[id] && kr.u[id].f === f) { nu[id] = kr.u[id]; continue; }
+  const salt = crypto.randomBytes(16), wk = crypto.pbkdf2Sync(u.pw, salt, KRITER, 32, 'sha256');
   nu[id] = { s: salt.toString('base64'), w: enc(wk, Buffer.from(pj)).toString('base64'), f };
 }
-const krNew = JSON.stringify({ v: 1, iter: kr.iter, u: nu });
+const krNew = JSON.stringify({ v: KRV, iter: KRITER, idS, idIter: IDITER, u: nu });
+if (krUp) note('Schlüsselbund auf v2 umgestellt (Kennung mit Salz, ' + KRITER + ' Iterationen)');
 if (!fs.existsSync(KR) || fs.readFileSync(KR, 'utf8') !== krNew) { fs.writeFileSync(KR, krNew); nW++; }
 fs.mkdirSync(path.dirname(STATE), { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(state));
 const cnt = { admin: users.filter(u => u.admin).length };
