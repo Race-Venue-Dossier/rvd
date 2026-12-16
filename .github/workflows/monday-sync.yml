@@ -76,11 +76,12 @@ jobs:
             python3 scripts/gh_img.py
           fi
           node scripts/gh.mjs store
-      - name: Zugriffe pro Person (Login-Liste aus Supabase)
+      - name: Zugriffe pro Person (Login-Liste aus Supabase, Aktivierung aus monday)
         if: ${{ !inputs.fis_test }}
         env:
           RVD_PASS: ${{ secrets.RVD_PASS }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          MONDAY_TOKEN: ${{ secrets.MONDAY_TOKEN }}
         run: node scripts/access.mjs
       - name: Änderungen speichern
         run: |

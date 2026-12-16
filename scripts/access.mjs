@@ -82,7 +82,50 @@ else if (process.env.SUPABASE_SERVICE_KEY) {
   if (!r.ok) { note('Login-Liste nicht geladen (' + r.status + ')'); process.exit(0); }
   rows = await r.json();
 } else { console.log('Zugriffe: SUPABASE_SERVICE_KEY fehlt – persönliche Logins noch nicht aktiv'); process.exit(0); }
-const users = rows.map(normRow).filter(u => u.email && u.pw).map(u => ({ ...u, ...accessOf(u) })).filter(u => u.admin || u.segs.length);
+// ── Aktivierung (Vonsie, 16.12.2026): Admins/Direktor und die Sonderpersonen (Männer+Frauen) sind immer aktiv.
+//    Alle anderen Logins brauchen im privaten monday-Board «RVD Benutzer» das Häkchen «aktiv»; «Bereich» schränkt ein.
+//    Neue Logins trägt die Action dort inaktiv ein. Ist das Board nicht lesbar, bleibt alles beim letzten Stand (kein Schreiben).
+const UBOARD = 18444413086, MT = process.env.MONDAY_TOKEN;
+const BLAB = { 'Männer Speed': 'MS', 'Männer Technik': 'MT', 'Frauen Speed': 'WS', 'Frauen Technik': 'WT' };
+const nkey = n => String(n || '').toLowerCase().normalize('NFC').split(/[^a-zäöüéèàçëï]+/).filter(Boolean).sort().join(' ');
+const alwaysOn = u => u.admin || ALL_NAMES.test(u.name);
+async function mgql(q, v) {
+  const r = await fetch('https://api.monday.com/v2', { method: 'POST', headers: { Authorization: MT, 'Content-Type': 'application/json', 'API-Version': '2024-10' }, body: JSON.stringify({ query: q, variables: v || {} }) });
+  const j = await r.json(); if (j.errors || !j.data) throw new Error(JSON.stringify(j.errors || j).slice(0, 200)); return j.data;
+}
+const ub = new Map();
+if (process.env.ACT_FILE) for (const it of JSON.parse(fs.readFileSync(process.env.ACT_FILE, 'utf8'))) ub.set(nkey(it.n), it);
+else {
+  if (!MT) { note('MONDAY_TOKEN fehlt – Aktivierung nicht lesbar, Zugriffe bleiben beim letzten Stand'); process.exit(0); }
+  try {
+    let cur = null, first = true;
+    while (first || cur) {
+      const d = first ? await mgql('query{boards(ids:[' + UBOARD + ']){items_page(limit:200){cursor items{id name column_values(ids:["aktiv","bereich"]){id text}}}}}')
+                      : await mgql('query($c:String!){next_items_page(limit:200,cursor:$c){cursor items{id name column_values(ids:["aktiv","bereich"]){id text}}}}', { c: cur });
+      const pg = first ? d.boards[0].items_page : d.next_items_page; first = false; cur = pg.cursor;
+      for (const it of pg.items) { const cv = Object.fromEntries(it.column_values.map(c => [c.id, c.text || ''])); ub.set(nkey(it.name), { id: it.id, n: it.name, on: cv.aktiv === 'v', b: cv.bereich.split(',').map(x => BLAB[x.trim()]).filter(Boolean) }); }
+    }
+  } catch (e) { note('Board «RVD Benutzer» nicht lesbar (' + e.message + ') – Zugriffe bleiben beim letzten Stand'); process.exit(0); }
+}
+const all = rows.map(normRow).filter(u => u.email && u.pw).map(u => ({ ...u, ...accessOf(u) }));
+for (const u of all) {
+  if (alwaysOn(u)) { u.act = 'fix'; continue; }
+  const e = ub.get(nkey(u.name)); u.mid = e ? e.id : null;
+  if (!e || !e.on) { u.act = 'aus'; continue; }
+  u.act = 'an'; if (e.b && e.b.length) u.segs = SEGS.filter(x => e.b.includes(x));
+}
+// Neue Logins inaktiv ins Board eintragen (höchstens 60 pro Lauf)
+if (MT && !process.env.ACT_FILE) {
+  const seen = new Set(), todo = all.filter(u => u.act === 'aus' && !u.mid && !seen.has(nkey(u.name)) && seen.add(nkey(u.name))).slice(0, 60);
+  const today = new Date().toISOString().slice(0, 10).split('-').reverse().join('.');
+  for (const u of todo) {
+    try { const d = await mgql('mutation($b:ID!,$n:String!,$v:JSON!){create_item(board_id:$b,item_name:$n,column_values:$v){id}}', { b: UBOARD, n: u.name, v: JSON.stringify({ gruppe: u.groups.join(', ').slice(0, 200), stand: 'neu eingetragen ' + today }) }); u.mid = d.create_item.id; }
+    catch (e) { note('Eintrag ins Board fehlgeschlagen: ' + e.message); break; }
+  }
+  if (todo.length) note(todo.length + ' neue Logins inaktiv ins Board «RVD Benutzer» eingetragen');
+}
+const nRaw = all.length;
+const users = all.filter(u => u.act !== 'aus').filter(u => u.admin || u.segs.length);
 
 // ── Bereiche bestimmen ──
 const SPEED = new Set(['DH', 'SG', 'DHT']), TECH = new Set(['GS', 'SL', 'TP', 'GSQ', 'SLQ', 'PGS', 'PSL', 'PAR']), BOTH = new Set(['TC', 'AC']);
@@ -173,7 +216,8 @@ function assetsOf(core, live) {
   for (const u of users) who[hid(u)] = u.admin ? ['master'] : ['combo:' + u.segs.join('-'), ...u.segs.map(x => 'seg:' + x)];
   const prev = state.who || {}, nPrev = Object.keys(prev).length, lost = new Set();
   for (const [h, names] of Object.entries(prev)) for (const n of names) if (!(who[h] || []).includes(n)) lost.add(n);
-  if (nPrev && users.length < nPrev * 0.6) note('Login-Liste viel kürzer als vorher (' + users.length + ' statt ' + nPrev + ') – Schlüssel bleiben gleich, bitte prüfen');
+  const rPrev = state.nRaw || nPrev;
+  if (rPrev && nRaw < rPrev * 0.6) note('Login-Liste viel kürzer als vorher (' + nRaw + ' statt ' + rPrev + ') – Schlüssel bleiben gleich, bitte prüfen');
   else {
     const turn0 = [...lost].filter(n => n !== 'master');
     // Bereich gewechselt → auch jede Kombination mit diesem Bereich, damit gespeicherte alte Schlüssel ganz ungültig werden (sonst fehlen nur Bilder)
@@ -183,7 +227,7 @@ function assetsOf(core, live) {
     for (const n of turn) state.ep[n] = (state.ep[n] || 0) + 1;
     if (turn.length) note('Neue Schlüssel für ' + turn.join(', ') + ' (jemand hat diesen Bereich verloren); Betroffene melden sich einmal neu an');
     if (lost.has('master')) console.log('::warning title=Zugriffe::Ein Admin ist nicht mehr in der Liste. Der Hauptschlüssel (RVD_PASS) bleibt gleich – zum Sperren RVD_PASS wechseln.');
-    state.who = who;
+    state.who = who; state.nRaw = nRaw;
   }
 }
 // ── Schreiben: nur wenn sich der Inhalt geändert hat ──
@@ -242,10 +286,12 @@ for (const f of Object.keys(state.f)) if (!keepFiles.has(f)) delete state.f[f];
 // ── Personenliste für Admins (Tool: «Ansicht als» nach Person). Nur Name, Rolle, Bereiche; ohne Mail und Passwort.
 //    Mit dem Hauptschlüssel verschlüsselt: nur Admins können sie lesen (Vonsie, 16.10.2026).
 {
+  const byMail = new Map(all.map(u => [u.email, u]));
   const ppl = rows.map(normRow).filter(u => u.email && u.name).map(u => {
-    const a = accessOf(u), o = { n: u.name, a: a.admin ? 1 : 0, s: a.segs };
+    const z = byMail.get(u.email), a = z || accessOf(u), o = { n: u.name, a: a.admin ? 1 : 0, s: a.segs, r: u.role || '', g: u.groups.slice(0, 6) };
+    o.v = z ? z.act : 'aus'; if (z && z.mid) o.m = String(z.mid);
     if (!u.pw) o.x = 'kein Passwort';
-    else if (!a.admin && !a.segs.length) { o.x = 'keine passende Gruppe'; o.g = u.groups.slice(0, 6); }
+    else if (!a.admin && !a.segs.length) o.x = 'keine passende Gruppe';
     return o;
   }).sort((x, y) => x.n.localeCompare(y.n, 'de'));
   put('data/people.enc', K, Buffer.from(JSON.stringify({ p: ppl })));
@@ -289,4 +335,4 @@ if (!fs.existsSync(KR) || fs.readFileSync(KR, 'utf8') !== krNew) { fs.writeFileS
 fs.mkdirSync(path.dirname(STATE), { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(state));
 const cnt = { admin: users.filter(u => u.admin).length };
 for (const u of users) if (!u.admin) cnt[u.segs.join('-')] = (cnt[u.segs.join('-')] || 0) + 1;
-note(users.length + ' Logins (' + Object.entries(cnt).map(([k, v]) => k + ' ' + v).join(', ') + ') · ' + nW + ' Dateien neu, ' + nDel + ' entfernt');
+note(users.length + ' aktive Logins von ' + nRaw + ' (' + Object.entries(cnt).map(([k, v]) => k + ' ' + v).join(', ') + ') · ' + nW + ' Dateien neu, ' + nDel + ' entfernt');
