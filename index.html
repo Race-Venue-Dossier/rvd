@@ -2565,7 +2565,7 @@ html.pwa body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(
 .usr-t{width:100%}
 .usr-t td{vertical-align:middle}
 .usr-t th.usr-c,.usr-t td.usr-c{width:56px;text-align:center}
-.usr-g{display:block;font-size:11.5px;margin-top:1px;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usr-g{display:block;font-size:11.5px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .usr-s,.usr-b{white-space:nowrap;font-size:13px}
 .usr-off b{color:var(--muted)}
 .usr-cb{display:inline-flex;width:24px;height:24px;border-radius:6px;border:2px solid var(--muted);align-items:center;justify-content:center;vertical-align:middle;cursor:pointer;text-decoration:none}
@@ -2574,7 +2574,7 @@ html.pwa body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(
 .usr-cb.fix{background:var(--muted);border-color:var(--muted);cursor:default}
 a.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transparent)}
 .usr-f{padding:10px 20px 16px}
-@media (max-width:640px){ .usr-mb{display:none} .usr-q{width:100%} .usr-s{display:none} .usr-b{white-space:normal} .usr-g{max-width:200px} }
+@media (max-width:640px){ .usr-mb{display:none} .usr-q{width:100%} .usr-s{display:none} .usr-b{white-space:normal} }
 .usr-cb{background:none;padding:0}
 button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transparent)}
 .usr-cb.busy{opacity:.55}
@@ -2595,13 +2595,50 @@ button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transpare
 .usr-sg:hover{border-color:#e3001b}
 .usr-sgs.dim .usr-sg.on{background:color-mix(in srgb,#e3001b 45%,var(--bg));border-color:transparent}
 .usr-sgn{display:block;font-size:11px;margin-top:3px}
-.usr-t td.usr-b{white-space:normal;min-width:180px}
+.usr-t td.usr-b{white-space:normal}
 .usr-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 20px 0;padding:8px 12px;border-radius:10px;background:var(--field);font-size:13px}
 .usr-bulk .sp{flex:1}.usr-bulk .btn[disabled]{opacity:.45;cursor:default}
-@media (max-width:640px){ .usr-t td.usr-b{min-width:0} .usr-sg{padding:3px 5px;font-size:11px} }
+@media (max-width:640px){ .usr-sg{padding:3px 5px;font-size:11px} }
 .usr-as{display:inline-flex;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .usr-as svg{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .usr-as:hover b{color:#e3001b}.usr-as:hover svg{stroke:#e3001b}
+/* Benutzertabelle: feste Spalten, nichts läuft aus dem Fenster (Vonsie, 16.12.2026) */
+.usr-body{overflow-x:hidden}
+.usr-t{table-layout:fixed;width:100%}
+.usr-t th.usr-c,.usr-t td.usr-c{width:52px}
+.usr-t th.usr-s{width:170px}
+.usr-t th.usr-b{width:300px}
+.usr-t td{overflow:hidden}
+.usr-t td.usr-s{white-space:normal;line-height:1.3}
+.usr-t td.usr-b{min-width:0}
+.usr-g{max-width:100%}
+.usr-t td b{display:inline-block;max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.usr-as b{max-width:none}
+.usr-as{max-width:calc(100% - 22px)}
+.usr-sgs{flex-wrap:nowrap}
+@media (max-width:980px){
+  .usr-t th.usr-s,.usr-t td.usr-s{display:none}
+  .usr-stm{display:block}
+}
+@media (max-width:640px){
+  .usr-t th.usr-c,.usr-t td.usr-c{width:40px}
+  .usr-t th.usr-b{width:150px}
+  .usr-sgs{flex-wrap:wrap}
+  .usr-g{max-width:100%}
+}
+.usr-t td .usr-as{display:inline-flex;max-width:calc(100% - 26px);min-width:0;vertical-align:bottom}
+.usr-t td .usr-as b{max-width:none;min-width:0;flex:0 1 auto}
+.usr-t td .usr-as svg{flex:0 0 auto}
+.usr-t td b{max-width:calc(100% - 22px)}
+@media (max-width:640px){
+  .usr-t th.usr-c,.usr-t td.usr-c{width:34px;padding-left:4px;padding-right:2px}
+  .usr-t th.usr-c{font-size:0}
+  .usr-t th.usr-b{width:162px}
+  .usr-sgs{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .usr-sg{text-align:center;padding:4px 2px}
+  .usr-f{font-size:11.5px;max-height:3.2em;overflow:hidden;position:relative;cursor:pointer}
+  .usr-f.open{max-height:none}
+}
 
 </style>
 
@@ -2750,7 +2787,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='2a4596a51c08',UPD=0,UPDT=0;
+  var RVDB='009473ef5dec',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7944,7 +7981,7 @@ function usrBReset(n){ var p=usrP(n); if(!p) return; if(usrNeedTok(function(){ u
 function usrSegCell(p,on){ var ov=usrOvB(p),sel=usrBSel(p),eff=usrBEff(p),own=sel.length>0;
   var chips=USR_ORD.map(function(x){ var a=eff.indexOf(x)>=0;
     return '<button type="button" class="usr-sg'+(a?' on':'')+'" data-usr="sg" data-v="'+h(p.n)+'" data-s="'+x+'" aria-pressed="'+a+'" title="'+USR_LAB[x]+'">'+USR_SH[x]+'</button>'; }).join('');
-  var note=ov&&ov.s==='w'?'wird gespeichert …':ov&&ov.s==='e'?'<span class="usr-err">nicht gespeichert</span>':own?'gewählt'+' · <button type="button" class="lnk" data-usr="sgr" data-v="'+h(p.n)+'">zurück auf Gruppe</button>':(p.gs&&p.gs.length?'aus der Login-Gruppe':'<span class="usr-err">kein Bereich – bitte wählen</span>');
+  var note=ov&&ov.s==='w'?'wird gespeichert …':ov&&ov.s==='e'?'<span class="usr-err">nicht gespeichert</span>':own?'gewählt'+' · <button type="button" class="lnk" data-usr="sgr" data-v="'+h(p.n)+'">zurück auf Gruppe</button>':(eff.length?'aus der Login-Gruppe':'<span class="usr-err">kein Bereich – bitte wählen</span>');
   return '<div class="usr-sgs'+(on?'':' dim')+'">'+chips+'</div><small class="mu usr-sgn">'+note+'</small>'; }
 /* Mehrere gleichzeitig: alle Treffer der aktuellen Suche/Filterung ein- oder ausschalten */
 function usrBulk(on){ var L=usrRows().filter(function(p){ return !p.k&&usrOn(p)!==on; }); if(!L.length) return;
@@ -7986,7 +8023,7 @@ function usrView(){
     '<div class="usr-h"><div><small class="mu">Race Venue Dossier · nur Luca, Björn, Demian</small><b>Benutzer</b></div><span class="sp"></span><a class="btn usr-mb" href="'+USR_B+'" target="_blank" rel="noopener">Board «RVD Benutzer» öffnen</a><button type="button" class="apop-x" data-usr="x" aria-label="Schliessen">×</button></div>'+
     '<div class="usr-k"><span><b>'+nFix+'</b> Admin</span><span><b>'+nOn+'</b> Coach aktiv</span><span><b>'+nOff+'</b> inaktiv</span><span class="sp"></span>'+'<span class="seg" role="group" aria-label="Filter">'+fb('all','Alle')+fb('an','Aktiv')+fb('aus','Inaktiv')+'</span>'+'<input class="inp usr-q" type="search" placeholder="Name oder Gruppe" value="'+h(USR.q)+'" data-usr="q" aria-label="Suchen"></div>'+
     usrTokBox()+usrBulkBar(L)+'<div class="usr-body">'+(P.length?'<table class="tbl usr-t"><thead><tr><th class="usr-c">aktiv</th><th>Name</th><th class="usr-s">Rolle</th><th class="usr-b">Bereiche</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="mu">Keine Treffer</td></tr>')+'</tbody></table>':'<p class="mu">Personenliste wird geladen …</p>')+'</div>'+
-    '<p class="spc-l usr-f">Häkchen antippen schaltet das Login ein oder aus (gespeichert im monday-Board «RVD Benutzer»). Die Änderung gilt nach dem nächsten Abgleich, höchstens 15 Minuten. Bereiche eines Coaches direkt antippen; ohne Auswahl gelten die Bereiche aus der Login-Gruppe. Mit Suche oder Filter lassen sich alle Treffer gemeinsam ein- oder ausschalten. Name eines Coaches antippen zeigt die App so, wie diese Person sie sieht. Coaches sehen nur ihre Bereiche, keine FEA-Seiten und können nichts ändern. Neue Logins erscheinen automatisch: Admins aktiv, Coaches inaktiv.'+(usrTok()?' <button type="button" class="lnk" data-usr="tokx">monday-Token aus diesem Browser entfernen</button>':'')+'</p>'+
+    '<p class="spc-l usr-f'+(USR.ft?' open':'')+'" data-usr="ft">Häkchen antippen schaltet das Login ein oder aus (gespeichert im monday-Board «RVD Benutzer»). Die Änderung gilt nach dem nächsten Abgleich, höchstens 15 Minuten. Bereiche eines Coaches direkt antippen; ohne Auswahl gelten die Bereiche aus der Login-Gruppe. Mit Suche oder Filter lassen sich alle Treffer gemeinsam ein- oder ausschalten. Name eines Coaches antippen zeigt die App so, wie diese Person sie sieht. Coaches sehen nur ihre Bereiche, keine FEA-Seiten und können nichts ändern. Neue Logins erscheinen automatisch: Admins aktiv, Coaches inaktiv.'+(usrTok()?' <button type="button" class="lnk" data-usr="tokx">monday-Token aus diesem Browser entfernen</button>':'')+'</p>'+
     '</div></div>';
 }
 function usrDraw(){ var el=document.getElementById('usrv'); if(!USR.open){ if(el) el.remove(); document.documentElement.classList.remove('popon'); return; }
@@ -8007,6 +8044,7 @@ document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.
   else if(a==='sgr'){ e.preventDefault(); usrBReset(b.getAttribute('data-v')); }
   else if(a==='ba'){ usrBulk(b.getAttribute('data-v')==='1'); }
   else if(a==='as'){ usrAs(b.getAttribute('data-v')); }
+  else if(a==='ft'&&e.target===b){ USR.ft=!USR.ft; usrDraw(); }
   else if(a==='toks'){ var i=document.querySelector('[data-usr-tok]'),v=i&&i.value.trim(); if(!v) return; try{ localStorage.setItem('rvd-mt',v); }catch(x){}
     usrApi('query{me{id}}').then(function(){ USR.askTok=false; USR.tokErr=''; var f=USR.pend; USR.pend=null; usrDraw(); if(f) f(); },function(){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} USR.tokErr='Dieser Token funktioniert nicht.'; usrDraw(); }); }
   else if(a==='tokc'){ USR.askTok=false; USR.pend=null; usrDraw(); }
