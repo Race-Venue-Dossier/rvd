@@ -2537,6 +2537,22 @@ html.pwa body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(
   .trt2 th.stick,.trt2 td.stick{padding-right:6px}
   .trt2 td.trmx,.trt2 th.trmxh{padding-left:4px;padding-right:6px}
 }
+/* Sektorspalten immer gleich breit: feste Tabellenaufteilung, Namen/Rang/Ziel fest, Sektoren teilen den Rest gleichmässig (Vonsie, 16.12.2026) */
+.spt-d .spt{table-layout:fixed;width:100%}
+.spt-d .spt th.stick{width:190px}.spt-d .spt th.num{width:70px}
+.spt th.sx .sxh,.spt th.sx .sxb{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spt-d .spt td.sc{min-width:0}
+@media (min-width:641px){
+  .trt2{table-layout:fixed}
+  .trt2 th.stick{width:180px}.trt2 th.trc{width:92px}
+  .trt2 td.sc{min-width:0}
+}
+@media (min-width:641px) and (max-width:1100px){
+  .trt2 th.stick{width:140px}.trt2 th.trc{width:62px}
+  .trt2 .trlg{display:none}.trt2 .trsh{display:inline}
+  .trt2 td.sc small{display:none}
+  .trt2 th.sx .sxh,.trt2 th.sx .sxb{font-size:10px}
+}
 
 </style>
 
@@ -2685,7 +2701,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='0dcfbf8c716c',UPD=0,UPDT=0;
+  var RVDB='03ed5b053670',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -6979,6 +6995,7 @@ if(typeof fisLine==='function'){ var _fLT0=fisLine; fisLine=function(ev){
     html=html.replace(/<div class="fisr"><\/div>/g,'').replace(/<div class="fisr"><small class="mu">live von der FIS<\/small><\/div>/g,'');
   }catch(e){}
   return html; }; }
+
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
