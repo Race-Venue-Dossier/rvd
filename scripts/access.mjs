@@ -107,9 +107,9 @@ else {
     }
   } catch (e) { note('Board «RVD Benutzer» nicht lesbar (' + e.message + ') – Zugriffe bleiben beim letzten Stand'); process.exit(0); }
 }
-// Skicross/SBX gehören nicht ins RVD (Vonsie, 16.12.2026): Coach-Logins mit einer solchen Gruppe und ohne Ski-Alpin-Gruppe
+// Skicross/SBX/SB Alpin gehören nicht ins RVD (Vonsie, 16.12.2026): Coach-Logins mit einer solchen Gruppe und ohne Ski-Alpin-Gruppe
 // werden ganz ignoriert (keine Board-Zeile, nicht auf der Benutzerseite). In der Login-Liste von Gate-to-Gate bleiben sie.
-const XG = /skicross|\bsbx\b/i;
+const XG = /skicross|\bsbx\b|\bsb\s*alpin/i;   // SB Alpin = Snowboard Alpin (Vonsie, 16.12.2026)
 const outOfScope = u => !(/admin|direktor/i.test(u.role) || ALL_NAMES.test(u.name)) && u.groups.some(g => XG.test(g)) && !rules(u.groups).length;
 const all = rows.map(normRow).filter(u => u.email && u.pw && !outOfScope(u)).map(u => ({ ...u, ...accessOf(u) }));
 // Verwalter (Luca, Björn, Demian; nur als Hash) lassen sich nie abschalten. Admins/Direktor sind standardmässig aktiv,
@@ -139,7 +139,7 @@ if (MT && !process.env.ACT_FILE) {
   for (const [k, e] of [...ub]) if (xk.has(k) && !keep.has(k)) {
     try { await mgql('mutation($i:ID!){archive_item(item_id:$i){id}}', { i: e.id }); ub.delete(k); nA++; } catch (x) { note('Archivieren fehlgeschlagen: ' + x.message); break; }
   }
-  if (nA) note(nA + ' Skicross/SBX-Zeilen im Board «RVD Benutzer» archiviert');
+  if (nA) note(nA + ' Skicross/SBX/SB-Alpin-Zeilen im Board «RVD Benutzer» archiviert');
 }
 // Stand pro Zeile zurückmelden (Vonsie, 16.12.2026): so sieht man im Board, was die Action tatsächlich gemacht hat
 if (MT && !process.env.ACT_FILE) {
