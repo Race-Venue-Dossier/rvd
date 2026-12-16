@@ -2665,6 +2665,8 @@ button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transpare
 .trlive .pill.live{background:var(--red,#e3001b);color:#fff;border-color:transparent}
 .trlive .cd-t small{font-weight:500;color:var(--muted);margin-left:4px}
 .trlive-t{margin:10px 2px 2px;color:var(--muted);font-size:14px}
+/* Marke «Gegenhang» auf der Videokachel */
+.vgh{display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;background:var(--line,#e6e8ec);color:var(--ink,#333);font-size:11px;font-weight:600;line-height:17px;vertical-align:1px}
 
 </style>
 
@@ -2813,7 +2815,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='cd2940b2659a',UPD=0,UPDT=0;
+  var RVDB='baab8e5f2ec2',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7139,6 +7141,13 @@ function trToday(d,rs){
   return '<div class="spc trlive"><div class="spc-h"><span class="pill tr">Abfahrt Training</span>'+(before?'':'<span class="pill live">läuft</span>')+'<span class="cd-t">'+when+'</span></div>'+
     '<p class="trlive-t">Rangliste und Zwischenzeiten erscheinen hier, sobald die FIS sie publiziert. Der Abgleich läuft alle 15 Minuten.</p></div>';
 }
+/* Gegenhang-Videos in der Videokachel mit einer grauen Marke kennzeichnen (Vonsie, 16.12.2026) */
+if(typeof videoTile==='function'){ var _vT0=videoTile; videoTile=function(it,bare){
+  var gh=it&&/gegenhang/i.test((it.note||'')+' '+(it.t||''));
+  if(!gh) return _vT0.apply(this,arguments);
+  var c={}; for(var k in it) c[k]=it[k]; if(/^\s*gegenhang(-?video)?\s*$/i.test(c.note||'')) c.note='';
+  var o=_vT0.call(this,c,bare),tag='<span class="vgh">Gegenhang</span>';
+  return /<small>/.test(o)?o.replace('<small>','<small>'+tag):o.replace('</figcaption>','<small>'+tag+'</small></figcaption>'); }; }
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
