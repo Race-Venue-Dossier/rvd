@@ -2589,6 +2589,19 @@ button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transpare
 .usr-stm{display:none;font-size:11.5px;margin-top:2px}
 @media (max-width:640px){ .usr-stm{display:block} }
 .usr-still .apop-bg,.usr-still .apop-box{animation:none}
+.usr-sgs{display:flex;flex-wrap:wrap;gap:4px}
+.usr-sg{border:1.4px solid var(--line);background:var(--field);color:var(--muted);border-radius:6px;font-size:11.5px;font-weight:700;padding:3px 7px;cursor:pointer;white-space:nowrap}
+.usr-sg.on{background:#e3001b;border-color:#e3001b;color:#fff}
+.usr-sg:hover{border-color:#e3001b}
+.usr-sgs.dim .usr-sg.on{background:color-mix(in srgb,#e3001b 45%,var(--bg));border-color:transparent}
+.usr-sgn{display:block;font-size:11px;margin-top:3px}
+.usr-t td.usr-b{white-space:normal;min-width:180px}
+.usr-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 20px 0;padding:8px 12px;border-radius:10px;background:var(--field);font-size:13px}
+.usr-bulk .sp{flex:1}.usr-bulk .btn[disabled]{opacity:.45;cursor:default}
+@media (max-width:640px){ .usr-t td.usr-b{min-width:0} .usr-sg{padding:3px 5px;font-size:11px} }
+.usr-as{display:inline-flex;align-items:center;gap:5px;background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.usr-as svg{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.usr-as:hover b{color:#e3001b}.usr-as:hover svg{stroke:#e3001b}
 
 </style>
 
@@ -2737,7 +2750,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='b0b8886db037',UPD=0,UPDT=0;
+  var RVDB='2a4596a51c08',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7902,15 +7915,60 @@ function usrTokBox(){ if(!USR.askTok) return '';
     '<div class="usr-tokr"><input class="inp" type="password" autocomplete="off" placeholder="Token einfügen" data-usr-tok aria-label="monday-Token"><button type="button" class="btn" data-usr="toks">Speichern</button><button type="button" class="lnk" data-usr="tokc">Abbrechen</button></div>'+(USR.tokErr?'<span class="usr-err">'+h(USR.tokErr)+'</span>':'')+'</div>'; }
 function usrApi(q,v){ return fetch('https://api.monday.com/v2',{method:'POST',headers:{'Authorization':usrTok(),'Content-Type':'application/json','API-Version':'2024-10'},body:JSON.stringify({query:q,variables:v||{}})})
   .then(function(r){ return r.json(); }).then(function(j){ if(j.errors||j.error_message||!j.data) throw new Error((j.errors&&j.errors[0]&&j.errors[0].message)||j.error_message||'Fehler'); return j.data; }); }
-function usrToggle(n){ var P=(typeof IMPP!=='undefined'&&IMPP)||[],p=P.filter(function(x){ return x.n===n; })[0]; if(!p||p.k) return;
-  if(!usrTok()){ USR.askTok=true; USR.pendN=n; USR.tokErr=''; usrDraw(); var i=document.querySelector('[data-usr-tok]'); i&&i.focus(); return; }
-  var on=!usrOn(p),val=JSON.stringify({aktiv:on?{checked:'true'}:null});
-  usrSetOv(n,{on:on,s:'w',t:Date.now()}); usrDraw();
-  var job=p.m?usrApi('mutation($b:ID!,$i:ID!,$v:JSON!){change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v){id}}',{b:18444413086,i:p.m,v:val})
-             :usrApi('mutation($b:ID!,$n:String!,$v:JSON!){create_item(board_id:$b,item_name:$n,column_values:$v){id}}',{b:18444413086,n:n,v:val}).then(function(d){ p.m=String(d.create_item.id); });
-  job.then(function(){ if(on===usrBase(p)) usrSetOv(n,null); else usrSetOv(n,{on:on,s:'ok',t:Date.now()}); usrDraw(); },
-    function(e){ usrSetOv(n,{on:on,s:'e',t:Date.now()}); if(/auth|token|401|not authenticated/i.test(e.message)){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} USR.askTok=true; USR.tokErr='Token ungültig – bitte neu einfügen.'; } usrDraw(); });
+function usrP(n){ var P=(typeof IMPP!=='undefined'&&IMPP)||[]; return P.filter(function(x){ return x.n===n; })[0]; }
+function usrNeedTok(again){ if(usrTok()) return false; USR.askTok=true; USR.pend=again; USR.tokErr=''; usrDraw(); var i=document.querySelector('[data-usr-tok]'); i&&i.focus(); return true; }
+function usrErr(e){ if(/auth|token|401|not authenticated/i.test(e.message||'')){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} USR.askTok=true; USR.tokErr='Token ungültig – bitte neu einfügen.'; } }
+var USR_BRD=18444413086,USR_MUT='mutation($b:ID!,$i:ID!,$v:JSON!){change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v){id}}',USR_NEW='mutation($b:ID!,$n:String!,$v:JSON!){create_item(board_id:$b,item_name:$n,column_values:$v){id}}';
+function usrSave(p,vals){ var v=JSON.stringify(vals); return p.m?usrApi(USR_MUT,{b:USR_BRD,i:p.m,v:v}):usrApi(USR_NEW,{b:USR_BRD,n:p.n,v:v}).then(function(d){ p.m=String(d.create_item.id); }); }
+function usrToggle(n){ var p=usrP(n); if(!p||p.k) return; if(usrNeedTok(function(){ usrToggle(n); })) return;
+  var on=!usrOn(p); usrSetOv(n,{on:on,s:'w',t:Date.now()}); usrDraw();
+  usrSave(p,{aktiv:on?{checked:'true'}:null}).then(function(){ if(on===usrBase(p)) usrSetOv(n,null); else usrSetOv(n,{on:on,s:'ok',t:Date.now()}); usrDraw(); },
+    function(e){ usrSetOv(n,{on:on,s:'e',t:Date.now()}); usrErr(e); usrDraw(); });
 }
+/* Bereich pro Coach (Vonsie, 16.12.2026): gewählt = feste Bereiche im Board, nichts gewählt = Bereiche aus der Login-Gruppe */
+var USR_LAB={MS:'Männer Speed',MT:'Männer Technik',WS:'Frauen Speed',WT:'Frauen Technik'},USR_SH={MS:'M Speed',MT:'M Technik',WS:'F Speed',WT:'F Technik'},USR_ORD=['MS','MT','WS','WT'];
+function usrOvB(p){ var o=usrOvAll()['b:'+p.n]; return o&&Date.now()-o.t<40*60000?o:null; }
+function usrBSel(p){ var o=usrOvB(p); if(o&&o.s!=='e') return o.b; return p.b||[]; }
+function usrBEff(p){ var b=usrBSel(p); return b.length?b:(p.gs||p.s||[]); }
+function usrSeg(n,sg){ var p=usrP(n); if(!p||p.a||p.v==='fix') return; if(usrNeedTok(function(){ usrSeg(n,sg); })) return;
+  var cur=usrBEff(p).slice(),i=cur.indexOf(sg); if(i>=0) cur.splice(i,1); else cur.push(sg);
+  cur=USR_ORD.filter(function(x){ return cur.indexOf(x)>=0; });
+  var grp=(p.gs||[]).join()===cur.join(); var nb=grp?[]:cur;   /* gleich wie die Gruppe → Auswahl leeren */
+  usrSetOv('b:'+n,{b:nb,s:'w',t:Date.now()}); usrDraw();
+  usrSave(p,{bereich:nb.length?{labels:nb.map(function(x){ return USR_LAB[x]; })}:null}).then(function(){ usrSetOv('b:'+n,{b:nb,s:'ok',t:Date.now()}); usrDraw(); },
+    function(e){ usrSetOv('b:'+n,{b:nb,s:'e',t:Date.now()}); usrErr(e); usrDraw(); });
+}
+function usrBReset(n){ var p=usrP(n); if(!p) return; if(usrNeedTok(function(){ usrBReset(n); })) return;
+  usrSetOv('b:'+n,{b:[],s:'w',t:Date.now()}); usrDraw();
+  usrSave(p,{bereich:null}).then(function(){ usrSetOv('b:'+n,{b:[],s:'ok',t:Date.now()}); usrDraw(); },function(e){ usrSetOv('b:'+n,{b:[],s:'e',t:Date.now()}); usrErr(e); usrDraw(); }); }
+function usrSegCell(p,on){ var ov=usrOvB(p),sel=usrBSel(p),eff=usrBEff(p),own=sel.length>0;
+  var chips=USR_ORD.map(function(x){ var a=eff.indexOf(x)>=0;
+    return '<button type="button" class="usr-sg'+(a?' on':'')+'" data-usr="sg" data-v="'+h(p.n)+'" data-s="'+x+'" aria-pressed="'+a+'" title="'+USR_LAB[x]+'">'+USR_SH[x]+'</button>'; }).join('');
+  var note=ov&&ov.s==='w'?'wird gespeichert …':ov&&ov.s==='e'?'<span class="usr-err">nicht gespeichert</span>':own?'gewählt'+' · <button type="button" class="lnk" data-usr="sgr" data-v="'+h(p.n)+'">zurück auf Gruppe</button>':(p.gs&&p.gs.length?'aus der Login-Gruppe':'<span class="usr-err">kein Bereich – bitte wählen</span>');
+  return '<div class="usr-sgs'+(on?'':' dim')+'">'+chips+'</div><small class="mu usr-sgn">'+note+'</small>'; }
+/* Mehrere gleichzeitig: alle Treffer der aktuellen Suche/Filterung ein- oder ausschalten */
+function usrBulk(on){ var L=usrRows().filter(function(p){ return !p.k&&usrOn(p)!==on; }); if(!L.length) return;
+  if(usrNeedTok(function(){ usrBulk(on); })) return;
+  if(!window.confirm(L.length+' Login'+(L.length>1?'s':'')+' '+(on?'aktivieren':'deaktivieren')+'?\n\n'+L.slice(0,12).map(function(p){ return '· '+p.n; }).join('\n')+(L.length>12?'\n· … und '+(L.length-12)+' weitere':''))) return;
+  L.forEach(function(p){ usrSetOv(p.n,{on:on,s:'w',t:Date.now()}); }); usrDraw();
+  var val=JSON.stringify({aktiv:on?{checked:'true'}:null}),withM=L.filter(function(p){ return p.m; }),noM=L.filter(function(p){ return !p.m; }),chunks=[];
+  for(var i=0;i<withM.length;i+=20) chunks.push(withM.slice(i,i+20));
+  var done=function(p,ok){ usrSetOv(p.n,ok?(on===usrBase(p)?null:{on:on,s:'ok',t:Date.now()}):{on:on,s:'e',t:Date.now()}); };
+  var seq=Promise.resolve();
+  chunks.forEach(function(c){ seq=seq.then(function(){
+    var q='mutation('+c.map(function(p,k){ return '$i'+k+':ID!'; }).join(',')+',$v:JSON!,$b:ID!){'+c.map(function(p,k){ return 'a'+k+':change_multiple_column_values(board_id:$b,item_id:$i'+k+',column_values:$v){id}'; }).join(' ')+'}',vars={b:USR_BRD,v:val};
+    c.forEach(function(p,k){ vars['i'+k]=p.m; });
+    return usrApi(q,vars).then(function(){ c.forEach(function(p){ done(p,true); }); usrDraw(); },function(e){ c.forEach(function(p){ done(p,false); }); usrErr(e); usrDraw(); }); }); });
+  noM.forEach(function(p){ seq=seq.then(function(){ return usrSave(p,JSON.parse(val)).then(function(){ done(p,true); usrDraw(); },function(e){ done(p,false); usrErr(e); usrDraw(); }); }); });
+}
+/* «So sieht es diese Person» (Vonsie, 16.12.2026): öffnet die bestehende «Ansicht als» mit den Bereichen dieses Coaches */
+function usrAs(n){ var P=(typeof IMPP!=='undefined'&&IMPP)||[],i=-1; P.forEach(function(x,k){ if(x.n===n) i=k; }); if(i<0||typeof impSet!=='function') return;
+  var p=P[i],eff=usrBEff(p); if(!eff.length) return; p.s=eff.slice(); USR.open=false; usrDraw(); impSet('p:'+i); }
+function usrBulkBar(L){ if(!USR.q.trim()&&USR.f==='all') return ''; var T=L.filter(function(p){ return !p.k; }); if(!T.length) return '';
+  var nOn=T.filter(function(p){ return !usrOn(p); }).length,nOff=T.filter(function(p){ return usrOn(p); }).length;
+  return '<div class="usr-bulk"><span><b>'+T.length+'</b> Treffer'+(USR.q.trim()?' für «'+h(USR.q.trim())+'»':'')+'</span><span class="sp"></span>'+
+    '<button type="button" class="btn" data-usr="ba" data-v="1"'+(nOn?'':' disabled')+'>Alle aktivieren'+(nOn?' ('+nOn+')':'')+'</button>'+
+    '<button type="button" class="btn" data-usr="ba" data-v="0"'+(nOff?'':' disabled')+'>Alle deaktivieren'+(nOff?' ('+nOff+')':'')+'</button></div>'; }
 function usrView(){
   var P=(typeof IMPP!=='undefined'&&IMPP)||[],L=usrRows();
   var nFix=P.filter(function(p){ return usrOn(p)&&(p.a||p.v==='fix'); }).length,nOn=P.filter(function(p){ return usrOn(p)&&!(p.a||p.v==='fix'); }).length,nOff=P.length-nFix-nOn;
@@ -7921,14 +7979,14 @@ function usrView(){
     var segs=(p.s||[]).map(function(s){ return USR_SEG[s]||s; }).join(' · ');
     var st=ov?(ov.s==='w'?'wird gespeichert …':ov.s==='e'?'<span class="usr-err">nicht gespeichert</span>':'gespeichert · gilt nach dem nächsten Abgleich (≤ 15 Min.)')
       :!on?(adm?'Admin · abgeschaltet':(p.x?h(p.x):'inaktiv')):adm?(p.k?'Admin · Verwaltung':'Admin · alles inkl. FEA'):'Coach · nur ansehen';
-    var lnk=p.m?'<a class="usr-ml" href="'+h(USR_B+'/pulses/'+p.m)+'" target="_blank" rel="noopener" title="In monday öffnen (z. B. Bereich ändern)" aria-label="'+h(p.n)+' in monday öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>':'';
-    return '<tr class="'+(on?'':'usr-off')+'"><td class="usr-c">'+cb+'</td><td><b>'+h(p.n)+'</b>'+lnk+'<small class="mu usr-g">'+h((p.g||[]).join(', ')||p.r||'')+'</small>'+(ov?'<small class="usr-stm">'+st+'</small>':'')+'</td><td class="usr-s">'+st+'</td><td class="usr-b">'+(!on?'<span class="mu">–</span>':h(adm?'alle Bereiche':segs||'keine'))+'</td></tr>'; }).join('');
+    var lnk=p.m?'<a class="usr-ml" href="'+h(USR_B+'/pulses/'+p.m)+'" target="_blank" rel="noopener" title="In monday öffnen" aria-label="'+h(p.n)+' in monday öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>':'';
+    return '<tr class="'+(on?'':'usr-off')+'"><td class="usr-c">'+cb+'</td><td>'+(!adm&&usrBEff(p).length?'<button type="button" class="usr-as" data-usr="as" data-v="'+h(p.n)+'" title="App so ansehen, wie '+h(p.n)+' sie sieht"><b>'+h(p.n)+'</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>':'<b>'+h(p.n)+'</b>')+lnk+'<small class="mu usr-g">'+h((p.g||[]).join(', ')||p.r||'')+'</small>'+(ov?'<small class="usr-stm">'+st+'</small>':'')+'</td><td class="usr-s">'+st+'</td><td class="usr-b">'+(adm?(on?'alle Bereiche':'<span class="mu">–</span>'):usrSegCell(p,on))+'</td></tr>'; }).join('');
   var fb=function(k,t){ return '<button type="button" aria-pressed="'+(USR.f===k)+'" data-usr="f" data-v="'+k+'">'+t+'</button>'; };
   return '<div class="apop usr" role="dialog" aria-modal="true" aria-label="Benutzer"><div class="apop-bg" data-usr="x"></div><div class="apop-box" tabindex="-1">'+
     '<div class="usr-h"><div><small class="mu">Race Venue Dossier · nur Luca, Björn, Demian</small><b>Benutzer</b></div><span class="sp"></span><a class="btn usr-mb" href="'+USR_B+'" target="_blank" rel="noopener">Board «RVD Benutzer» öffnen</a><button type="button" class="apop-x" data-usr="x" aria-label="Schliessen">×</button></div>'+
     '<div class="usr-k"><span><b>'+nFix+'</b> Admin</span><span><b>'+nOn+'</b> Coach aktiv</span><span><b>'+nOff+'</b> inaktiv</span><span class="sp"></span>'+'<span class="seg" role="group" aria-label="Filter">'+fb('all','Alle')+fb('an','Aktiv')+fb('aus','Inaktiv')+'</span>'+'<input class="inp usr-q" type="search" placeholder="Name oder Gruppe" value="'+h(USR.q)+'" data-usr="q" aria-label="Suchen"></div>'+
-    usrTokBox()+'<div class="usr-body">'+(P.length?'<table class="tbl usr-t"><thead><tr><th class="usr-c">aktiv</th><th>Name</th><th class="usr-s">Rolle</th><th class="usr-b">Bereiche</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="mu">Keine Treffer</td></tr>')+'</tbody></table>':'<p class="mu">Personenliste wird geladen …</p>')+'</div>'+
-    '<p class="spc-l usr-f">Häkchen antippen schaltet das Login ein oder aus (gespeichert im monday-Board «RVD Benutzer»). Die Änderung gilt nach dem nächsten Abgleich, höchstens 15 Minuten. Den Bereich eines Coaches änderst du in monday (Pfeil neben dem Namen); leer = Bereiche aus der Login-Gruppe. Coaches sehen nur ihre Bereiche, keine FEA-Seiten und können nichts ändern. Neue Logins erscheinen automatisch: Admins aktiv, Coaches inaktiv.'+(usrTok()?' <button type="button" class="lnk" data-usr="tokx">monday-Token aus diesem Browser entfernen</button>':'')+'</p>'+
+    usrTokBox()+usrBulkBar(L)+'<div class="usr-body">'+(P.length?'<table class="tbl usr-t"><thead><tr><th class="usr-c">aktiv</th><th>Name</th><th class="usr-s">Rolle</th><th class="usr-b">Bereiche</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="mu">Keine Treffer</td></tr>')+'</tbody></table>':'<p class="mu">Personenliste wird geladen …</p>')+'</div>'+
+    '<p class="spc-l usr-f">Häkchen antippen schaltet das Login ein oder aus (gespeichert im monday-Board «RVD Benutzer»). Die Änderung gilt nach dem nächsten Abgleich, höchstens 15 Minuten. Bereiche eines Coaches direkt antippen; ohne Auswahl gelten die Bereiche aus der Login-Gruppe. Mit Suche oder Filter lassen sich alle Treffer gemeinsam ein- oder ausschalten. Name eines Coaches antippen zeigt die App so, wie diese Person sie sieht. Coaches sehen nur ihre Bereiche, keine FEA-Seiten und können nichts ändern. Neue Logins erscheinen automatisch: Admins aktiv, Coaches inaktiv.'+(usrTok()?' <button type="button" class="lnk" data-usr="tokx">monday-Token aus diesem Browser entfernen</button>':'')+'</p>'+
     '</div></div>';
 }
 function usrDraw(){ var el=document.getElementById('usrv'); if(!USR.open){ if(el) el.remove(); document.documentElement.classList.remove('popon'); return; }
@@ -7945,9 +8003,13 @@ document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.
   else if(a==='x'){ USR.open=false; usrDraw(); }
   else if(a==='f'){ USR.f=b.getAttribute('data-v'); usrDraw(); }
   else if(a==='t'){ e.preventDefault(); usrToggle(b.getAttribute('data-v')); }
+  else if(a==='sg'){ e.preventDefault(); usrSeg(b.getAttribute('data-v'),b.getAttribute('data-s')); }
+  else if(a==='sgr'){ e.preventDefault(); usrBReset(b.getAttribute('data-v')); }
+  else if(a==='ba'){ usrBulk(b.getAttribute('data-v')==='1'); }
+  else if(a==='as'){ usrAs(b.getAttribute('data-v')); }
   else if(a==='toks'){ var i=document.querySelector('[data-usr-tok]'),v=i&&i.value.trim(); if(!v) return; try{ localStorage.setItem('rvd-mt',v); }catch(x){}
-    usrApi('query{me{id}}').then(function(){ USR.askTok=false; USR.tokErr=''; var n=USR.pendN; USR.pendN=null; usrDraw(); if(n) usrToggle(n); },function(){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} USR.tokErr='Dieser Token funktioniert nicht.'; usrDraw(); }); }
-  else if(a==='tokc'){ USR.askTok=false; USR.pendN=null; usrDraw(); }
+    usrApi('query{me{id}}').then(function(){ USR.askTok=false; USR.tokErr=''; var f=USR.pend; USR.pend=null; usrDraw(); if(f) f(); },function(){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} USR.tokErr='Dieser Token funktioniert nicht.'; usrDraw(); }); }
+  else if(a==='tokc'){ USR.askTok=false; USR.pend=null; usrDraw(); }
   else if(a==='tokx'){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} usrDraw(); } });
 document.addEventListener('input',function(e){ if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-usr')==='q'){ USR.q=e.target.value; usrDraw(); } });
 document.addEventListener('keydown',function(e){ if(!USR.open) return; if(e.key==='Escape'){ USR.open=false; usrDraw(); } else if(e.key==='Enter'&&e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-usr-tok')){ var b=document.querySelector('[data-usr="toks"]'); b&&b.click(); } });

@@ -114,8 +114,8 @@ const MGR_H = new Set(['34935d965e422c929eb16eaee9a689b091f555f8acb290dd41a9d9d9
 const isMgr = n => String(n || '').toLowerCase().split(/[^a-zäöüéèàç]+/).some(w => w && MGR_H.has(crypto.createHash('sha256').update('rvd-n:' + w).digest('hex')));
 for (const u of all) {
   if (alwaysOn(u)) { const e = ub.get(nkey(u.name)); u.mid = e ? e.id : null; u.mgr = isMgr(u.name); u.act = (e && !e.on && !u.mgr) ? 'aus' : 'fix'; continue; }
-  const e = ub.get(nkey(u.name)); u.mid = e ? e.id : null;
-  if (!e || !e.on) { u.act = 'aus'; continue; }
+  const e = ub.get(nkey(u.name)); u.mid = e ? e.id : null; u.gs = u.segs.slice(); u.ob = e && e.b ? e.b : [];
+  if (!e || !e.on) { u.act = 'aus'; if (u.ob.length) u.segs = SEGS.filter(x => u.ob.includes(x)); continue; }
   u.act = 'an'; if (e.b && e.b.length) u.segs = SEGS.filter(x => e.b.includes(x));
 }
 // Neue Logins inaktiv ins Board eintragen (höchstens 60 pro Lauf)
@@ -308,7 +308,7 @@ for (const f of Object.keys(state.f)) if (!keepFiles.has(f)) delete state.f[f];
   const byMail = new Map(all.map(u => [u.email, u]));
   const ppl = rows.map(normRow).filter(u => u.email && u.name).map(u => {
     const z = byMail.get(u.email), a = z || accessOf(u), o = { n: u.name, a: a.admin ? 1 : 0, s: a.segs, r: u.role || '', g: u.groups.slice(0, 6) };
-    o.v = z ? z.act : 'aus'; if (z && z.mid) o.m = String(z.mid); if (z && z.mgr) o.k = 1;
+    o.v = z ? z.act : 'aus'; if (z && z.mid) o.m = String(z.mid); if (z && z.mgr) o.k = 1; if (z && z.gs) { o.gs = z.gs; if (z.ob && z.ob.length) o.b = z.ob; }
     if (!u.pw) o.x = 'kein Passwort';
     else if (!a.admin && !a.segs.length) o.x = 'keine passende Gruppe';
     return o;
