@@ -2575,6 +2575,19 @@ html.pwa body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(
 a.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transparent)}
 .usr-f{padding:10px 20px 16px}
 @media (max-width:640px){ .usr-mb{display:none} .usr-q{width:100%} .usr-s{display:none} .usr-b{white-space:normal} .usr-g{max-width:200px} }
+.usr-cb{background:none;padding:0}
+button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transparent)}
+.usr-cb.busy{opacity:.55}
+.usr-ml{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--muted)}
+.usr-ml svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.usr-ml:hover{color:#e3001b}
+.usr-err{color:#e3001b;font-weight:600}
+.usr-tok{display:flex;flex-direction:column;gap:6px;margin:12px 20px 4px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,#e3001b 6%,var(--bg));font-size:13px}
+.usr-tok>span{color:var(--muted)}
+.usr-tokr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.usr-tokr .inp{flex:1;min-width:200px}
+:root[data-ks="dark"] .usr-err{color:#ff6b62}
+.usr-stm{display:none;font-size:11.5px;margin-top:2px}
+@media (max-width:640px){ .usr-stm{display:block} }
 
 </style>
 
@@ -2723,7 +2736,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='ff4317cf71cd',UPD=0,UPDT=0;
+  var RVDB='bb3c5e24d131',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7853,7 +7866,7 @@ window.addEventListener('popstate',function(e){ var st=e.state&&e.state.rvd; if(
    Nur für Luca von Siebenthal, Björn Bruhin und Demian Franzen (Namen nur als Hash, das Repo ist öffentlich).
    Zeigt alle Logins mit Aktivierung. Admins/Direktor sind immer aktiv. Coach-Logins werden im privaten monday-Board
    «RVD Benutzer» aktiviert (Häkchen «aktiv», «Bereich»); die Action übernimmt das alle 15 Minuten.
-   Die Seite selbst speichert nichts: die Checkbox öffnet die Zeile in monday. */
+   Die Checkbox schreibt direkt ins Board, mit dem persönlichen monday-Token der Person (nur im Browser, localStorage «rvd-mt»). */
 var USR={ok:false,open:false,q:'',f:'all'},USR_B='https://swiss-ski.monday.com/boards/18444413086';
 var USR_H=['34935d965e422c929eb16eaee9a689b091f555f8acb290dd41a9d9d97378a157','53176fa71c8c0390ca6d6594079d135241c689c0f679fe974bc782933aead416','f3ccbd76c5d81623e237ffa2843288361fc03d14c87f49a52a732c2061681ed5'];
 /* Der Name ist erst nach der Anmeldung bekannt (die Seitenhülle setzt __RVD_ACC später) → bei jedem Zeichnen der Leiste prüfen, pro Name einmal */
@@ -7874,24 +7887,47 @@ var USR_SEG={MS:'Männer Speed',MT:'Männer Technik',WS:'Frauen Speed',WT:'Fraue
 function usrRows(){
   var P=(typeof IMPP!=='undefined'&&IMPP)||[],q=USR.q.trim().toLowerCase();
   return P.filter(function(p){ var v=p.v||(p.a?'fix':'aus');
-    if(USR.f==='an'&&v==='aus') return false; if(USR.f==='aus'&&v!=='aus') return false;
+    var on=usrOn(p); if(USR.f==='an'&&!on) return false; if(USR.f==='aus'&&on) return false;
     return !q||(p.n+' '+(p.g||[]).join(' ')).toLowerCase().indexOf(q)>=0; });
+}
+function usrTok(){ try{ return localStorage.getItem('rvd-mt')||''; }catch(e){ return ''; } }
+function usrOvAll(){ try{ return JSON.parse(localStorage.getItem('rvd-usr-ov')||'{}'); }catch(e){ return {}; } }
+function usrOv(p){ var o=usrOvAll()[p.n]; if(!o) return null; if(Date.now()-o.t>40*60000) return null; return o; }
+function usrBase(p){ return (p.v||(p.a?'fix':'aus'))!=='aus'; }
+function usrOn(p){ var o=usrOv(p); return o&&o.s!=='e'?o.on:usrBase(p); }
+function usrSetOv(n,o){ var a=usrOvAll(); if(o) a[n]=o; else delete a[n]; try{ localStorage.setItem('rvd-usr-ov',JSON.stringify(a)); }catch(e){} }
+function usrTokBox(){ if(!USR.askTok) return '';
+  return '<div class="usr-tok"><b>Einmalig: persönlicher monday-Token</b><span>Damit die Häkchen direkt speichern, braucht dieser Browser deinen monday-API-Token. Er bleibt nur hier gespeichert. In monday: Profilbild → Developers → My access tokens → Show/Copy.</span>'+
+    '<div class="usr-tokr"><input class="inp" type="password" autocomplete="off" placeholder="Token einfügen" data-usr-tok aria-label="monday-Token"><button type="button" class="btn" data-usr="toks">Speichern</button><button type="button" class="lnk" data-usr="tokc">Abbrechen</button></div>'+(USR.tokErr?'<span class="usr-err">'+h(USR.tokErr)+'</span>':'')+'</div>'; }
+function usrApi(q,v){ return fetch('https://api.monday.com/v2',{method:'POST',headers:{'Authorization':usrTok(),'Content-Type':'application/json','API-Version':'2024-10'},body:JSON.stringify({query:q,variables:v||{}})})
+  .then(function(r){ return r.json(); }).then(function(j){ if(j.errors||j.error_message||!j.data) throw new Error((j.errors&&j.errors[0]&&j.errors[0].message)||j.error_message||'Fehler'); return j.data; }); }
+function usrToggle(n){ var P=(typeof IMPP!=='undefined'&&IMPP)||[],p=P.filter(function(x){ return x.n===n; })[0]; if(!p||p.k) return;
+  if(!usrTok()){ USR.askTok=true; USR.pendN=n; USR.tokErr=''; usrDraw(); var i=document.querySelector('[data-usr-tok]'); i&&i.focus(); return; }
+  var on=!usrOn(p),val=JSON.stringify({aktiv:on?{checked:'true'}:null});
+  usrSetOv(n,{on:on,s:'w',t:Date.now()}); usrDraw();
+  var job=p.m?usrApi('mutation($b:ID!,$i:ID!,$v:JSON!){change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v){id}}',{b:18444413086,i:p.m,v:val})
+             :usrApi('mutation($b:ID!,$n:String!,$v:JSON!){create_item(board_id:$b,item_name:$n,column_values:$v){id}}',{b:18444413086,n:n,v:val}).then(function(d){ p.m=String(d.create_item.id); });
+  job.then(function(){ if(on===usrBase(p)) usrSetOv(n,null); else usrSetOv(n,{on:on,s:'ok',t:Date.now()}); usrDraw(); },
+    function(e){ usrSetOv(n,{on:on,s:'e',t:Date.now()}); if(/auth|token|401|not authenticated/i.test(e.message)){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} USR.askTok=true; USR.tokErr='Token ungültig – bitte neu einfügen.'; } usrDraw(); });
 }
 function usrView(){
   var P=(typeof IMPP!=='undefined'&&IMPP)||[],L=usrRows();
-  var nFix=P.filter(function(p){ return (p.v||(p.a?'fix':''))==='fix'; }).length,nOn=P.filter(function(p){ return p.v==='an'; }).length,nOff=P.length-nFix-nOn;
-  var rows=L.map(function(p){ var v=p.v||(p.a?'fix':'aus'),lnk=p.m?USR_B+'/pulses/'+p.m:USR_B;
-    var cb=v==='fix'?'<span class="usr-cb on fix" title="Admin/Direktor: immer aktiv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'
-      :'<a class="usr-cb'+(v==='an'?' on':'')+'" href="'+h(lnk)+'" target="_blank" rel="noopener" title="In monday '+(v==='an'?'deaktivieren':'aktivieren')+'" aria-label="'+h(p.n)+': '+(v==='an'?'aktiv':'inaktiv')+', in monday ändern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></a>';
+  var nFix=P.filter(function(p){ return usrOn(p)&&(p.a||p.v==='fix'); }).length,nOn=P.filter(function(p){ return usrOn(p)&&!(p.a||p.v==='fix'); }).length,nOff=P.length-nFix-nOn;
+  var rows=L.map(function(p){ var on=usrOn(p),ov=usrOv(p),adm=!!p.a||p.v==='fix';
+    var cls='usr-cb'+(on?' on':'')+(p.k?' fix':'')+(ov&&ov.s==='w'?' busy':'');
+    var cb=p.k?'<span class="'+cls+'" title="Verwaltung: immer aktiv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'
+      :'<button type="button" class="'+cls+'" data-usr="t" data-v="'+h(p.n)+'" role="checkbox" aria-checked="'+on+'" aria-label="'+h(p.n)+' '+(on?'deaktivieren':'aktivieren')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>';
     var segs=(p.s||[]).map(function(s){ return USR_SEG[s]||s; }).join(' · ');
-    var st=v==='fix'?'Admin · alles inkl. FEA':v==='an'?'Coach · nur ansehen':(p.x?h(p.x):'inaktiv');
-    return '<tr class="'+(v==='aus'?'usr-off':'')+'"><td class="usr-c">'+cb+'</td><td><b>'+h(p.n)+'</b><small class="mu usr-g">'+h((p.g||[]).join(', ')||p.r||'')+'</small></td><td class="usr-s">'+st+'</td><td class="usr-b">'+(v==='aus'?'<span class="mu">–</span>':h(v==='fix'?'alle Bereiche':segs||'keine'))+'</td></tr>'; }).join('');
+    var st=ov?(ov.s==='w'?'wird gespeichert …':ov.s==='e'?'<span class="usr-err">nicht gespeichert</span>':'gespeichert · gilt nach dem nächsten Abgleich (≤ 15 Min.)')
+      :!on?(adm?'Admin · abgeschaltet':(p.x?h(p.x):'inaktiv')):adm?(p.k?'Admin · Verwaltung':'Admin · alles inkl. FEA'):'Coach · nur ansehen';
+    var lnk=p.m?'<a class="usr-ml" href="'+h(USR_B+'/pulses/'+p.m)+'" target="_blank" rel="noopener" title="In monday öffnen (z. B. Bereich ändern)" aria-label="'+h(p.n)+' in monday öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>':'';
+    return '<tr class="'+(on?'':'usr-off')+'"><td class="usr-c">'+cb+'</td><td><b>'+h(p.n)+'</b>'+lnk+'<small class="mu usr-g">'+h((p.g||[]).join(', ')||p.r||'')+'</small>'+(ov?'<small class="usr-stm">'+st+'</small>':'')+'</td><td class="usr-s">'+st+'</td><td class="usr-b">'+(!on?'<span class="mu">–</span>':h(adm?'alle Bereiche':segs||'keine'))+'</td></tr>'; }).join('');
   var fb=function(k,t){ return '<button type="button" aria-pressed="'+(USR.f===k)+'" data-usr="f" data-v="'+k+'">'+t+'</button>'; };
   return '<div class="apop usr" role="dialog" aria-modal="true" aria-label="Benutzer"><div class="apop-bg" data-usr="x"></div><div class="apop-box" tabindex="-1">'+
     '<div class="usr-h"><div><small class="mu">Race Venue Dossier · nur Luca, Björn, Demian</small><b>Benutzer</b></div><span class="sp"></span><a class="btn usr-mb" href="'+USR_B+'" target="_blank" rel="noopener">Board «RVD Benutzer» öffnen</a><button type="button" class="apop-x" data-usr="x" aria-label="Schliessen">×</button></div>'+
     '<div class="usr-k"><span><b>'+nFix+'</b> Admin</span><span><b>'+nOn+'</b> Coach aktiv</span><span><b>'+nOff+'</b> inaktiv</span><span class="sp"></span>'+'<span class="seg" role="group" aria-label="Filter">'+fb('all','Alle')+fb('an','Aktiv')+fb('aus','Inaktiv')+'</span>'+'<input class="inp usr-q" type="search" placeholder="Name oder Gruppe" value="'+h(USR.q)+'" data-usr="q" aria-label="Suchen"></div>'+
-    '<div class="usr-body">'+(P.length?'<table class="tbl usr-t"><thead><tr><th class="usr-c">aktiv</th><th>Name</th><th class="usr-s">Rolle</th><th class="usr-b">Bereiche</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="mu">Keine Treffer</td></tr>')+'</tbody></table>':'<p class="mu">Personenliste wird geladen …</p>')+'</div>'+
-    '<p class="spc-l usr-f">Häkchen antippen öffnet die Person im monday-Board. Dort «aktiv» setzen und bei Bedarf «Bereich» wählen (leer = Bereiche aus der Login-Gruppe). Die Änderung gilt nach dem nächsten Abgleich (höchstens 15 Minuten). Coaches sehen nur ihre Bereiche, keine FEA-Seiten und können nichts ändern. Neue Logins erscheinen automatisch als inaktiv.</p>'+
+    usrTokBox()+'<div class="usr-body">'+(P.length?'<table class="tbl usr-t"><thead><tr><th class="usr-c">aktiv</th><th>Name</th><th class="usr-s">Rolle</th><th class="usr-b">Bereiche</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="mu">Keine Treffer</td></tr>')+'</tbody></table>':'<p class="mu">Personenliste wird geladen …</p>')+'</div>'+
+    '<p class="spc-l usr-f">Häkchen antippen schaltet das Login ein oder aus (gespeichert im monday-Board «RVD Benutzer»). Die Änderung gilt nach dem nächsten Abgleich, höchstens 15 Minuten. Den Bereich eines Coaches änderst du in monday (Pfeil neben dem Namen); leer = Bereiche aus der Login-Gruppe. Coaches sehen nur ihre Bereiche, keine FEA-Seiten und können nichts ändern. Neue Logins erscheinen automatisch: Admins aktiv, Coaches inaktiv.'+(usrTok()?' <button type="button" class="lnk" data-usr="tokx">monday-Token aus diesem Browser entfernen</button>':'')+'</p>'+
     '</div></div>';
 }
 function usrDraw(){ var el=document.getElementById('usrv'); if(!USR.open){ if(el) el.remove(); document.documentElement.classList.remove('popon'); return; }
@@ -7902,9 +7938,14 @@ function usrDraw(){ var el=document.getElementById('usrv'); if(!USR.open){ if(el
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-usr]'); if(!b) return; var a=b.getAttribute('data-usr');
   if(a==='open'){ e.preventDefault(); USR.open=true; if(typeof impPeople==='function') impPeople(); usrDraw(); var t=setInterval(function(){ if(!USR.open||(typeof IMPP!=='undefined'&&IMPP&&IMPP.length)){ clearInterval(t); USR.open&&usrDraw(); } },300); setTimeout(function(){ clearInterval(t); },15000); }
   else if(a==='x'){ USR.open=false; usrDraw(); }
-  else if(a==='f'){ USR.f=b.getAttribute('data-v'); usrDraw(); } });
+  else if(a==='f'){ USR.f=b.getAttribute('data-v'); usrDraw(); }
+  else if(a==='t'){ usrToggle(b.getAttribute('data-v')); }
+  else if(a==='toks'){ var i=document.querySelector('[data-usr-tok]'),v=i&&i.value.trim(); if(!v) return; try{ localStorage.setItem('rvd-mt',v); }catch(x){}
+    usrApi('query{me{id}}').then(function(){ USR.askTok=false; USR.tokErr=''; var n=USR.pendN; USR.pendN=null; usrDraw(); if(n) usrToggle(n); },function(){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} USR.tokErr='Dieser Token funktioniert nicht.'; usrDraw(); }); }
+  else if(a==='tokc'){ USR.askTok=false; USR.pendN=null; usrDraw(); }
+  else if(a==='tokx'){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} usrDraw(); } });
 document.addEventListener('input',function(e){ if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-usr')==='q'){ USR.q=e.target.value; usrDraw(); } });
-document.addEventListener('keydown',function(e){ if(USR.open&&e.key==='Escape'){ USR.open=false; usrDraw(); } });
+document.addEventListener('keydown',function(e){ if(!USR.open) return; if(e.key==='Escape'){ USR.open=false; usrDraw(); } else if(e.key==='Enter'&&e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-usr-tok')){ var b=document.querySelector('[data-usr="toks"]'); b&&b.click(); } });
 /* Sicherheitsnetz: falls nach der Anmeldung nicht neu gezeichnet wird, kurz nachprüfen */
 (function(){ var n=0,t=setInterval(function(){ n++; usrCheck(); if(USR.ok||n>40) clearInterval(t); },1500); })();
 

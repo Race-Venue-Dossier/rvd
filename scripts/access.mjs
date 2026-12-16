@@ -108,21 +108,25 @@ else {
   } catch (e) { note('Board «RVD Benutzer» nicht lesbar (' + e.message + ') – Zugriffe bleiben beim letzten Stand'); process.exit(0); }
 }
 const all = rows.map(normRow).filter(u => u.email && u.pw).map(u => ({ ...u, ...accessOf(u) }));
+// Verwalter (Luca, Björn, Demian; nur als Hash) lassen sich nie abschalten. Admins/Direktor sind standardmässig aktiv,
+// lassen sich aber im Board abschalten (Häkchen weg) – Vonsie, 16.12.2026.
+const MGR_H = new Set(['34935d965e422c929eb16eaee9a689b091f555f8acb290dd41a9d9d97378a157', '53176fa71c8c0390ca6d6594079d135241c689c0f679fe974bc782933aead416', 'f3ccbd76c5d81623e237ffa2843288361fc03d14c87f49a52a732c2061681ed5']);
+const isMgr = n => String(n || '').toLowerCase().split(/[^a-zäöüéèàç]+/).some(w => w && MGR_H.has(crypto.createHash('sha256').update('rvd-n:' + w).digest('hex')));
 for (const u of all) {
-  if (alwaysOn(u)) { u.act = 'fix'; continue; }
+  if (alwaysOn(u)) { const e = ub.get(nkey(u.name)); u.mid = e ? e.id : null; u.mgr = isMgr(u.name); u.act = (e && !e.on && !u.mgr) ? 'aus' : 'fix'; continue; }
   const e = ub.get(nkey(u.name)); u.mid = e ? e.id : null;
   if (!e || !e.on) { u.act = 'aus'; continue; }
   u.act = 'an'; if (e.b && e.b.length) u.segs = SEGS.filter(x => e.b.includes(x));
 }
 // Neue Logins inaktiv ins Board eintragen (höchstens 60 pro Lauf)
 if (MT && !process.env.ACT_FILE) {
-  const seen = new Set(), todo = all.filter(u => u.act === 'aus' && !u.mid && !seen.has(nkey(u.name)) && seen.add(nkey(u.name))).slice(0, 60);
+  const seen = new Set(), todo = all.filter(u => !u.mid && !seen.has(nkey(u.name)) && seen.add(nkey(u.name))).slice(0, 60);
   const today = new Date().toISOString().slice(0, 10).split('-').reverse().join('.');
   for (const u of todo) {
-    try { const d = await mgql('mutation($b:ID!,$n:String!,$v:JSON!){create_item(board_id:$b,item_name:$n,column_values:$v){id}}', { b: UBOARD, n: u.name, v: JSON.stringify({ gruppe: u.groups.join(', ').slice(0, 200), stand: 'neu eingetragen ' + today }) }); u.mid = d.create_item.id; }
+    try { const d = await mgql('mutation($b:ID!,$n:String!,$v:JSON!){create_item(board_id:$b,item_name:$n,column_values:$v){id}}', { b: UBOARD, n: u.name, v: JSON.stringify(u.act === 'fix' ? { aktiv: { checked: 'true' }, gruppe: (u.role || 'Admin').slice(0, 60), stand: 'Admin · aktiv' } : { gruppe: u.groups.join(', ').slice(0, 200), stand: 'neu eingetragen ' + today }) }); u.mid = d.create_item.id; }
     catch (e) { note('Eintrag ins Board fehlgeschlagen: ' + e.message); break; }
   }
-  if (todo.length) note(todo.length + ' neue Logins inaktiv ins Board «RVD Benutzer» eingetragen');
+  if (todo.length) note(todo.length + ' neue Logins ins Board «RVD Benutzer» eingetragen (Admins aktiv, Coaches inaktiv)');
 }
 // Stand pro Zeile zurückmelden (Vonsie, 16.12.2026): so sieht man im Board, was die Action tatsächlich gemacht hat
 if (MT && !process.env.ACT_FILE) {
@@ -132,7 +136,7 @@ if (MT && !process.env.ACT_FILE) {
   let nUp = 0;
   for (const [k, e] of ub) {
     const u = byK.get(k);
-    const want = u ? (u.act === 'fix' ? 'immer aktiv (Admin/Direktor) – Häkchen ohne Wirkung' : u.act === 'an' ? (u.segs.length ? 'aktiv · ' + u.segs.map(x => SEGN[x]).join(', ') : 'aktiv, aber kein Bereich – «Bereich» wählen') : (/^neu eingetragen/.test(e.st || '') ? e.st : 'inaktiv'))
+    const want = u ? (u.act === 'fix' ? (u.mgr ? 'Admin · Verwaltung, immer aktiv' : 'Admin · aktiv') : u.admin || ALL_NAMES.test(u.name) ? 'Admin · abgeschaltet' : u.act === 'an' ? (u.segs.length ? 'aktiv · ' + u.segs.map(x => SEGN[x]).join(', ') : 'aktiv, aber kein Bereich – «Bereich» wählen') : (/^neu eingetragen/.test(e.st || '') ? e.st : 'inaktiv'))
                    : raw.has(k) ? 'Login ohne Passwort – kann sich nicht anmelden' : 'kein Login mit diesem Namen in der Login-Liste';
     if (want === (e.st || '') || nUp >= 60) continue;
     try { await mgql('mutation($b:ID!,$i:ID!,$v:String!){change_simple_column_value(board_id:$b,item_id:$i,column_id:"stand",value:$v){id}}', { b: UBOARD, i: e.id, v: want }); nUp++; } catch (x) { note('Stand nicht geschrieben: ' + x.message); break; }
@@ -304,7 +308,7 @@ for (const f of Object.keys(state.f)) if (!keepFiles.has(f)) delete state.f[f];
   const byMail = new Map(all.map(u => [u.email, u]));
   const ppl = rows.map(normRow).filter(u => u.email && u.name).map(u => {
     const z = byMail.get(u.email), a = z || accessOf(u), o = { n: u.name, a: a.admin ? 1 : 0, s: a.segs, r: u.role || '', g: u.groups.slice(0, 6) };
-    o.v = z ? z.act : 'aus'; if (z && z.mid) o.m = String(z.mid);
+    o.v = z ? z.act : 'aus'; if (z && z.mid) o.m = String(z.mid); if (z && z.mgr) o.k = 1;
     if (!u.pw) o.x = 'kein Passwort';
     else if (!a.admin && !a.segs.length) o.x = 'keine passende Gruppe';
     return o;
