@@ -274,6 +274,25 @@ for (const p of out.rvd.items) for (const s of p.sub) for (const f of s.files) {
 // ── FIS: Startlisten und Resultate rund um die Renntage (nur Events von 2 Tagen vorher bis 1 Tag nachher) ──
 // Hält sich an robots.txt, wenige Abrufe pro Lauf, speichert nur Schweizer Zeilen und das Podest.
 out.fis = await fisSync(out.rvd.items).catch(e => { console.log('FIS übersprungen:', String(e).slice(0, 120)); return {}; });
+// Bestzeit-Videos (Vonsie, 16.12.2026): «Trainingsbestzeit …» / «Laufbestzeit …» ohne Athlet:in bekommt den Namen der Bestzeit aus der FIS-Rangliste (nur Speed, ein Lauf)
+if (!process.env.FIS_TEST) try {
+  const SMALL = /^(von|van|zu|der)$/i;
+  const nm = n => { const t = String(n || '').trim().split(/\s+/), sur = [], giv = []; for (const w of t) (/^[A-ZÄÖÜÉÈÀÇ'\-]{2,}$/.test(w) && !giv.length ? sur : giv).push(w);
+    const cap = w => SMALL.test(w) ? w.toLowerCase() : w.toLowerCase().replace(/(^|[\-'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    return sur.length ? sur.map(cap).join(' ') + (giv.length ? ' ' + giv.join(' ') : '') : String(n || '').trim(); };
+  let nset = 0;
+  for (const p of out.rvd.items) for (const s of p.sub) {
+    if (nset >= 10 || !/bestzeit/i.test(s.name || '') || !/Video/.test(s.art || '') || (s.ath || '').trim() || s.st === 'nicht nötig' || !s.d || !p.did) continue;
+    const tr = /training/i.test(s.name), want = tr ? 'DHT' : /^(DH|SG)$/.test(s.disc || '') ? s.disc : '';
+    if (!want) continue;
+    const R = Object.values(out.fis || {}).find(r => r && r.did === p.did && r.d === s.d && r.kind === 'res' && r.disc === want);
+    if (!R) continue;
+    const L = (R.rows || []).filter(r => r.rk === 1).map(r => nm(r.n)); if (!L.length) continue;
+    await gql(`mutation($b:ID!,$i:ID!,$v:JSON!){ change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v,create_labels_if_missing:true){ id } }`, { b: '18434562036', i: String(s.id), v: JSON.stringify({ dropdown_mm7zem4t: { labels: L } }) });
+    s.ath = L.join(', '); nset++;
+    console.log('::notice title=Bestzeit::' + p.name + ' · ' + s.name + ' (' + s.d + ') → ' + s.ath);
+  }
+} catch (e) { console.log('Bestzeit-Namen übersprungen: ' + String(e).slice(0, 160)); }
 // Nachauswertung älterer Rennen über «Run workflow» (fis_redo = «raceid|datum|M/W|GS/SL|Ort;…»), z. B. wenn mehr Athlet:innen gespeichert werden sollen
 const REDO = (process.env.FIS_REDO || '').split(';').map(x => x.trim()).filter(Boolean).map(x => { const [rid, d, g, disc, pl] = x.split('|'); return { rid, d, g, disc, pl: pl || '' }; });
 // ── Startnummern aller Fahrer:innen sammeln (Vonsie, 27.10.2026): dauerhaft in data/bib.enc (verschlüsselt, nur Admins).

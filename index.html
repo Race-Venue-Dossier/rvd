@@ -2667,6 +2667,10 @@ button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transpare
 .trlive-t{margin:10px 2px 2px;color:var(--muted);font-size:14px}
 /* Marke «Gegenhang» auf der Videokachel */
 .vgh{display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;background:var(--line,#e6e8ec);color:var(--ink,#333);font-size:11px;font-weight:600;line-height:17px;vertical-align:1px}
+/* Rangveränderung zum vorherigen Training */
+.trrk{font-style:normal;font-size:11px;font-weight:600;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.trrk.up{color:var(--ok)}.trrk.dn{color:var(--loss)}
+@media (max-width:640px){ .trrk{display:block;margin:2px 0 0;font-size:10px;line-height:1} }
 
 </style>
 
@@ -2815,7 +2819,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='baab8e5f2ec2',UPD=0,UPDT=0;
+  var RVDB='e4dd6a044622',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -6964,9 +6968,12 @@ function trBlock(ev){
       return cells+'<td class="trmx">'+trSecCell(SPx,n)+'</td>'; };
     if(names.length) tab='<div class="trtw"><div class="tw"><table class="tbl trt spt'+(SPx?' trt2':'')+'"><thead><tr><th class="stick"'+(SPx?' rowspan="2"':'')+'>Athlet:in</th>'+T.map(function(t,i){ return '<th class="num trc"'+(SPx?' rowspan="2"':'')+'><span class="trlg">'+(i+1)+'. Training</span><span class="trsh">T'+(i+1)+'</span> <small class="mu">'+WD[pd(t.d).getDay()]+' '+dm(t.d)+'</small></th>'; }).join('')+secTh1+'</tr>'+(SPx?'<tr>'+secTh2+'</tr>':'')+'</thead><tbody>'+
       names.map(function(n){ return '<tr><td class="stick"><button type="button" class="lnk" data-act="spprof" data-v="'+h(n)+'" data-g="'+ev.g+'" data-s="all" data-d="DH">'+lnH(n)+'</button></td>'+
-        T.map(function(t){ if(t.x) return '<td class="num trc"><span class="mu"><span class="trlg">abgesagt</span><span class="trsh" title="abgesagt">abg.</span></span></td>'; if(!t.rows) return '<td class="num trc"><span class="mu">–</span></td>';
-          var a=t.rows.filter(function(x){ return x.n===n; })[0]; return '<td class="num trc">'+(a&&a.rk?'<i class="rkb '+rkCls(a.rk)+'">'+a.rk+'</i>':a?'<i class="rkb dnf" title="nicht klassiert">×</i>':'<span class="mu" title="nicht gestartet">·</span>')+'</td>'; }).join('')+secTd(n)+'</tr>'; }).join('')+'</tbody></table></div>'+
-      (SPx?'<p class="spc-l">Rückstand auf die Abschnitts-Bestzeit (s) und Abschnittsrang im '+(iLS+1)+'. Training · dunkler = mehr Verlust · nicht aufsummiert: es zählt immer das letzte Training mit Zwischenzeiten.'+(PS?' <span class="trd up">▲</span> näher an der Bestzeit als im '+(iPS+1)+'. Training, <span class="trd dn">▼</span> weiter weg (ab 0,05 s).':'')+'</p>':'')+'</div>';
+        T.map(function(t,ti){ if(t.x) return '<td class="num trc"><span class="mu"><span class="trlg">abgesagt</span><span class="trsh" title="abgesagt">abg.</span></span></td>'; if(!t.rows) return '<td class="num trc"><span class="mu">–</span></td>';
+          var a=t.rows.filter(function(x){ return x.n===n; })[0];
+          /* Rangveränderung zum vorherigen Training mit Rangliste (Vonsie, 16.12.2026) */
+          var dv=''; if(a&&a.rk){ for(var j=ti-1;j>=0;j--){ var q=T[j]; if(q.x||!q.rows) continue; var b=q.rows.filter(function(x){ return x.n===n; })[0]; if(b&&b.rk&&b.rk!==a.rk){ var df=b.rk-a.rk; dv='<i class="trrk '+(df>0?'up':'dn')+'" title="'+(j+1)+'. Training: Rang '+b.rk+'">'+(df>0?'▲':'▼')+Math.abs(df)+'</i>'; } break; } }
+          return '<td class="num trc">'+(a&&a.rk?'<i class="rkb '+rkCls(a.rk)+'">'+a.rk+'</i>'+dv:a?'<i class="rkb dnf" title="nicht klassiert">×</i>':'<span class="mu" title="nicht gestartet">·</span>')+'</td>'; }).join('')+secTd(n)+'</tr>'; }).join('')+'</tbody></table></div>'+
+      (SPx?'<p class="spc-l">Rückstand auf die Abschnitts-Bestzeit (s) und Abschnittsrang im '+(iLS+1)+'. Training · dunkler = mehr Verlust · nicht aufsummiert: es zählt immer das letzte Training mit Zwischenzeiten.'+(PS?' Neben dem Rang: Plätze gewonnen bzw. verloren zum vorherigen Training. <span class="trd up">▲</span> näher an der Bestzeit als im '+(iPS+1)+'. Training, <span class="trd dn">▼</span> weiter weg (ab 0,05 s).':'')+'</p>':'')+'</div>';
   }
   /* Training → Rennen als zwei Kacheln «hier» gegen «andere Orte» (Vonsie, 30.11.2026) */
   var line='';
