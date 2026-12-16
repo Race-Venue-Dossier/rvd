@@ -2661,6 +2661,10 @@ button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transpare
 .trrt tr.ref td{color:var(--muted)}
 .trres .tw .tbl.trrt{width:auto;min-width:min(560px,100%)}
 .trres .trrt td.stick{min-width:240px}
+/* heutiger Trainingstag ohne Resultate */
+.trlive .pill.live{background:var(--red,#e3001b);color:#fff;border-color:transparent}
+.trlive .cd-t small{font-weight:500;color:var(--muted);margin-left:4px}
+.trlive-t{margin:10px 2px 2px;color:var(--muted);font-size:14px}
 
 </style>
 
@@ -2809,7 +2813,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='e9267b84e990',UPD=0,UPDT=0;
+  var RVDB='cd2940b2659a',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7115,13 +7119,26 @@ if(typeof dayBody==='function'){ var _dB0=dayBody; dayBody=function(d,rs,html){
   var out=_dB0.apply(this,arguments);
   try{ if(!/class="mu dempty"/.test(out)) return out;
     var F=(typeof LIVE!=='undefined'&&LIVE.fis)||{},R=Object.keys(F).map(function(k){ return F[k]; }).filter(function(r){ return r&&r.did===S.ev&&r.d===d&&r.kind==='res'&&r.disc==='DHT'&&(r.rows||[]).length; })[0];
-    if(!R) return out;
+    if(!R) return trToday(d,rs)||out;
     var rows=R.rows.slice().sort(function(a,b){ return (a.rk||999)-(b.rk||999); }),sui=rows.filter(function(a){ return a.nat==='SUI'; });
     var tr=rows.map(function(a){ var n=fisName(a.n);
       return '<tr'+(a.nat==='SUI'?'':' class="ref"')+'><td class="num">'+(a.rk?'<i class="rkb '+rkCls(a.rk)+'">'+a.rk+'</i>':'<i class="rkb dnf" title="nicht klassiert">×</i>')+'</td><td class="stick"><span class="an">'+flag(a.nat)+' '+lnH(n)+'</span></td><td class="num">'+(a.rk===1?'<b>'+h(a.t||'')+'</b>':h(a.diff||a.t||''))+'</td></tr>'; }).join('');
     return '<div class="spc trres"><div class="spc-h"><span class="pill tr">Abfahrt Training</span><span class="cd-t">Rangliste · FIS</span><span class="sp"></span><span class="spc-n">'+R.n+' am Start · '+sui.length+' SUI</span></div>'+
       '<div class="tw"><table class="tbl trrt"><thead><tr><th class="num">Rang</th><th class="stick">Athlet:in</th><th class="num">Zeit</th></tr></thead><tbody>'+tr+'</tbody></table></div></div>';
   }catch(e){ return out; } }; }
+/* Heutiger Trainingstag ohne Resultate: Startzeit bzw. «läuft» statt «Noch keine Einträge» (Vonsie, 16.12.2026) */
+function trToday(d,rs){
+  if(d!==today()) return '';
+  var ev=(S.events||[]).filter(function(e){ return e.id===S.ev; })[0]; if(!ev) return '';
+  var r=(rs||[]).filter(function(x){ return !x.x&&x.disc==='DHT'; })[0];
+  var meta=(ev.days||[]).filter(function(x){ return x.d===d&&/training/i.test(x.title||''); })[0];
+  if(!r&&!meta) return '';
+  var tm=r&&r.tm&&r.tm[0]||'',tz=evTz(ev),ch=tm?tzCh(d,tm,tz):'',now=new Date(),z=new Date(now.getTime()+tzOff(now.getTime(),'Europe/Zurich')),hm=('0'+z.getUTCHours()).slice(-2)+':'+('0'+z.getUTCMinutes()).slice(-2);
+  var before=!tm||(ch&&!/\(/.test(ch)&&hm<ch);
+  var when=tm?(before?'Start '+h(tm)+(ch&&ch!==tm?' <small>Ortszeit · '+h(ch)+' CH</small>':''):'gestartet um '+h(tm)+(ch&&ch!==tm?' <small>Ortszeit</small>':'')):'heute';
+  return '<div class="spc trlive"><div class="spc-h"><span class="pill tr">Abfahrt Training</span>'+(before?'':'<span class="pill live">läuft</span>')+'<span class="cd-t">'+when+'</span></div>'+
+    '<p class="trlive-t">Rangliste und Zwischenzeiten erscheinen hier, sobald die FIS sie publiziert. Der Abgleich läuft alle 15 Minuten.</p></div>';
+}
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){

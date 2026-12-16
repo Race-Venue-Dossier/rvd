@@ -188,7 +188,13 @@ async function fisSync(rvdItems) {
       if (TEST && kind === 'start') console.log('::notice title=FIS-Startliste::' + rid + ' SUI: ' + rows.map((r, i) => [i + 1, r]).filter(x => x[1].nat === 'SUI').map(x => 'Pos ' + x[0] + ' #' + x[1].bib + ' ' + x[1].n).join(', ') + ' · erste drei: ' + rows.slice(0, 3).map(r => r.n + ' ' + r.nat).join(', ') + ' · letzte drei: ' + rows.slice(-3).map(r => r.n + ' ' + r.nat).join(', '));
       const keep = rows.filter(r => r.nat === 'SUI' || (r.rk && r.rk <= 3));
       // PDF «Results, Analysis, Standings» (Zwischenzeiten) für die automatische Sektoranalyse
-      const pdf = pdfOf[rid] || '';
+      // Fallback (Vonsie, 16.12.2026): fehlt der Link in der Event-Übersicht, das «Analysis»-PDF auf der Resultatseite des Rennens suchen
+      let pdf = pdfOf[rid] || '';
+      if (!pdf && kind === 'res') for (const m of html.matchAll(/<[a-z]+\b([^>]*data-ga-download="[^"]*"[^>]*)>/gi)) {
+        const at = m[1], lab = (at.match(/data-ga-download="([^"]*)"/) || [])[1] || '', u = (at.match(/data-link="([^"]+)"/) || at.match(/href="([^"]+\.pdf[^"]*)"/i) || [])[1];
+        if (u && /Analysis/i.test(lab)) { const v = ent(u); pdf = v.startsWith('http') ? v : 'https://www.fis-ski.com' + v; console.log('FIS-PDF ' + rid + ' über die Resultatseite gefunden'); break; }
+      }
+      if (!pdf && kind === 'res' && /^(DH|SG|DHT|GS|SL)$/.test(disc)) console.log('FIS-PDF ' + rid + ' noch nicht publiziert (Zwischenzeiten folgen beim nächsten Abgleich)');
       // Kurssetzer pro Lauf (Jury-Angaben auf der FIS-Seite), falls vorhanden (Vonsie, 25.10.2026)
       const txt = strip(html), setters = [...txt.matchAll(/(?:Course\s*setter|Course-setter|Setter)\s*(?:Run\s*)?(\d)?\s*[:\-]?\s*([A-ZÄÖÜ][A-Za-zÀ-ÿ' \-]{3,40}?\s*\(([A-Z]{3})\))/g)].map(x => ({ run: x[1] ? +x[1] : null, n: x[2].trim() }));
       if (TEST) { const i = txt.search(/Course\s*setter|Setter|Jury/i); console.log('::notice title=FIS-Jury::' + rid + ' ' + (i >= 0 ? txt.slice(i, i + 400) : 'keine Jury-Angaben') + ' · erkannt: ' + JSON.stringify(setters)); }
