@@ -100,10 +100,10 @@ else {
   try {
     let cur = null, first = true;
     while (first || cur) {
-      const d = first ? await mgql('query{boards(ids:[' + UBOARD + ']){items_page(limit:200){cursor items{id name column_values(ids:["aktiv","bereich"]){id text}}}}}')
-                      : await mgql('query($c:String!){next_items_page(limit:200,cursor:$c){cursor items{id name column_values(ids:["aktiv","bereich"]){id text}}}}', { c: cur });
+      const d = first ? await mgql('query{boards(ids:[' + UBOARD + ']){items_page(limit:200){cursor items{id name column_values(ids:["aktiv","bereich","stand"]){id text}}}}}')
+                      : await mgql('query($c:String!){next_items_page(limit:200,cursor:$c){cursor items{id name column_values(ids:["aktiv","bereich","stand"]){id text}}}}', { c: cur });
       const pg = first ? d.boards[0].items_page : d.next_items_page; first = false; cur = pg.cursor;
-      for (const it of pg.items) { const cv = Object.fromEntries(it.column_values.map(c => [c.id, c.text || ''])); ub.set(nkey(it.name), { id: it.id, n: it.name, on: cv.aktiv === 'v', b: cv.bereich.split(',').map(x => BLAB[x.trim()]).filter(Boolean) }); }
+      for (const it of pg.items) { const cv = Object.fromEntries(it.column_values.map(c => [c.id, c.text || ''])); ub.set(nkey(it.name), { id: it.id, n: it.name, on: cv.aktiv === 'v', st: cv.stand, b: cv.bereich.split(',').map(x => BLAB[x.trim()]).filter(Boolean) }); }
     }
   } catch (e) { note('Board «RVD Benutzer» nicht lesbar (' + e.message + ') – Zugriffe bleiben beim letzten Stand'); process.exit(0); }
 }
@@ -123,6 +123,21 @@ if (MT && !process.env.ACT_FILE) {
     catch (e) { note('Eintrag ins Board fehlgeschlagen: ' + e.message); break; }
   }
   if (todo.length) note(todo.length + ' neue Logins inaktiv ins Board «RVD Benutzer» eingetragen');
+}
+// Stand pro Zeile zurückmelden (Vonsie, 16.12.2026): so sieht man im Board, was die Action tatsächlich gemacht hat
+if (MT && !process.env.ACT_FILE) {
+  const SEGN = { MS: 'Männer Speed', MT: 'Männer Technik', WS: 'Frauen Speed', WT: 'Frauen Technik' };
+  const byK = new Map(); for (const u of all) if (!byK.has(nkey(u.name))) byK.set(nkey(u.name), u);
+  const raw = new Set(rows.map(normRow).map(u => nkey(u.name)));
+  let nUp = 0;
+  for (const [k, e] of ub) {
+    const u = byK.get(k);
+    const want = u ? (u.act === 'fix' ? 'immer aktiv (Admin/Direktor) – Häkchen ohne Wirkung' : u.act === 'an' ? (u.segs.length ? 'aktiv · ' + u.segs.map(x => SEGN[x]).join(', ') : 'aktiv, aber kein Bereich – «Bereich» wählen') : (/^neu eingetragen/.test(e.st || '') ? e.st : 'inaktiv'))
+                   : raw.has(k) ? 'Login ohne Passwort – kann sich nicht anmelden' : 'kein Login mit diesem Namen in der Login-Liste';
+    if (want === (e.st || '') || nUp >= 60) continue;
+    try { await mgql('mutation($b:ID!,$i:ID!,$v:String!){change_simple_column_value(board_id:$b,item_id:$i,column_id:"stand",value:$v){id}}', { b: UBOARD, i: e.id, v: want }); nUp++; } catch (x) { note('Stand nicht geschrieben: ' + x.message); break; }
+  }
+  if (nUp) console.log('Zugriffe: Stand bei ' + nUp + ' Zeilen im Board aktualisiert');
 }
 const nRaw = all.length;
 const users = all.filter(u => u.act !== 'aus').filter(u => u.admin || u.segs.length);

@@ -2723,7 +2723,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='8b3f59bda98c',UPD=0,UPDT=0;
+  var RVDB='ff4317cf71cd',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7856,14 +7856,17 @@ window.addEventListener('popstate',function(e){ var st=e.state&&e.state.rvd; if(
    Die Seite selbst speichert nichts: die Checkbox öffnet die Zeile in monday. */
 var USR={ok:false,open:false,q:'',f:'all'},USR_B='https://swiss-ski.monday.com/boards/18444413086';
 var USR_H=['34935d965e422c929eb16eaee9a689b091f555f8acb290dd41a9d9d97378a157','53176fa71c8c0390ca6d6594079d135241c689c0f679fe974bc782933aead416','f3ccbd76c5d81623e237ffa2843288361fc03d14c87f49a52a732c2061681ed5'];
-(function usrCheck(){
-  var a=window.__RVD_ACC; if(!a||!a.admin||!a.name||!window.__encFetch||!(window.crypto&&crypto.subtle)) return;
+/* Der Name ist erst nach der Anmeldung bekannt (die Seitenhülle setzt __RVD_ACC später) → bei jedem Zeichnen der Leiste prüfen, pro Name einmal */
+var USR_N=null;
+function usrCheck(){
+  var a=window.__RVD_ACC; if(!a||!a.admin||!a.name||!window.__encFetch||!(window.crypto&&crypto.subtle)){ USR.ok=false; return; }
+  if(USR_N===a.name) return; USR_N=a.name; USR.ok=false;
   var parts=String(a.name).toLowerCase().split(/[^a-zäöüéèàç]+/).filter(Boolean);
   Promise.all(parts.map(function(w){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode('rvd-n:'+w)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b),function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); }); }))
-    .then(function(hs){ if(hs.some(function(x){ return USR_H.indexOf(x)>=0; })){ USR.ok=true; renderTabs(); } },function(){});
-})();
+    .then(function(hs){ if(USR_N===a.name&&hs.some(function(x){ return USR_H.indexOf(x)>=0; })){ USR.ok=true; renderTabs(); } },function(){});
+}
 var _renderTabsUsr0=renderTabs; renderTabs=function(){
-  var r=_renderTabsUsr0.apply(this,arguments);
+  var r=_renderTabsUsr0.apply(this,arguments); usrCheck();
   if(USR.ok){ var fi=document.querySelector('#foot .foot-in')||document.querySelector('.foot-in');
     if(fi&&!fi.querySelector('[data-usr="open"]')) fi.insertAdjacentHTML('beforeend','<button type="button" class="foot-l" data-usr="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Benutzer</button>'); }
   return r; };
@@ -7902,6 +7905,8 @@ document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.
   else if(a==='f'){ USR.f=b.getAttribute('data-v'); usrDraw(); } });
 document.addEventListener('input',function(e){ if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-usr')==='q'){ USR.q=e.target.value; usrDraw(); } });
 document.addEventListener('keydown',function(e){ if(USR.open&&e.key==='Escape'){ USR.open=false; usrDraw(); } });
+/* Sicherheitsnetz: falls nach der Anmeldung nicht neu gezeichnet wird, kurz nachprüfen */
+(function(){ var n=0,t=setInterval(function(){ n++; usrCheck(); if(USR.ok||n>40) clearInterval(t); },1500); })();
 
 /* ───── Verlauf: Zurück/Vor im Browser bleibt in der Seite ───── */
 var NAV={busy:false,last:null};
