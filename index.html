@@ -2671,6 +2671,10 @@ button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transpare
 .trrk{font-style:normal;font-size:11px;font-weight:600;margin-left:4px;vertical-align:1px;white-space:nowrap}
 .trrk.up{color:var(--ok)}.trrk.dn{color:var(--loss)}
 @media (max-width:640px){ .trrk{display:block;margin:2px 0 0;font-size:10px;line-height:1} }
+/* Play-Symbol zum Bestzeit-/Gegenhang-Video in der Trainingsspalte */
+.trvid{display:inline-flex;vertical-align:-3px;margin-left:5px;width:16px;height:16px;color:var(--muted)}
+.trvid svg{width:16px;height:16px}.trvid circle{fill:none;stroke:currentColor;stroke-width:1.3}.trvid path{fill:currentColor}
+.trvid:hover{color:var(--red,#e3001b)}
 
 </style>
 
@@ -2819,7 +2823,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='e4dd6a044622',UPD=0,UPDT=0;
+  var RVDB='28ccf5a065c0',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -6966,7 +6970,7 @@ function trBlock(ev){
         var tt=n+' · S'+(k+1)+(t?' '+STN[t]:'')+': '+f2(g)+' s'+(rk?' · Abschnittsrang '+rk:'')+(pg!=null?' · '+(iPS+1)+'. Training: '+f2(pg)+' s ('+(dd<0?'':'+')+String(dd.toFixed(2)).replace('.',',')+')':'');
         return '<td class="sc trsx'+(rk&&rk<=3?' top':'')+(g<0.005?' best':'')+'" style="'+lossBg(lp)+'" title="'+h(tt)+'">'+ar+(g<0.005?'<b>Best</b>':f2(g))+(rk?'<small>'+rk+'.</small>':'')+'</td>'; }).join('');
       return cells+'<td class="trmx">'+trSecCell(SPx,n)+'</td>'; };
-    if(names.length) tab='<div class="trtw"><div class="tw"><table class="tbl trt spt'+(SPx?' trt2':'')+'"><thead><tr><th class="stick"'+(SPx?' rowspan="2"':'')+'>Athlet:in</th>'+T.map(function(t,i){ return '<th class="num trc"'+(SPx?' rowspan="2"':'')+'><span class="trlg">'+(i+1)+'. Training</span><span class="trsh">T'+(i+1)+'</span> <small class="mu">'+WD[pd(t.d).getDay()]+' '+dm(t.d)+'</small></th>'; }).join('')+secTh1+'</tr>'+(SPx?'<tr>'+secTh2+'</tr>':'')+'</thead><tbody>'+
+    if(names.length) tab='<div class="trtw"><div class="tw"><table class="tbl trt spt'+(SPx?' trt2':'')+'"><thead><tr><th class="stick"'+(SPx?' rowspan="2"':'')+'>Athlet:in</th>'+T.map(function(t,i){ return '<th class="num trc"'+(SPx?' rowspan="2"':'')+'><span class="trlg">'+(i+1)+'. Training</span><span class="trsh">T'+(i+1)+'</span> <small class="mu">'+WD[pd(t.d).getDay()]+' '+dm(t.d)+'</small>'+trVidLinks(ev,t.d)+'</th>'; }).join('')+secTh1+'</tr>'+(SPx?'<tr>'+secTh2+'</tr>':'')+'</thead><tbody>'+
       names.map(function(n){ return '<tr><td class="stick"><button type="button" class="lnk" data-act="spprof" data-v="'+h(n)+'" data-g="'+ev.g+'" data-s="all" data-d="DH">'+lnH(n)+'</button></td>'+
         T.map(function(t,ti){ if(t.x) return '<td class="num trc"><span class="mu"><span class="trlg">abgesagt</span><span class="trsh" title="abgesagt">abg.</span></span></td>'; if(!t.rows) return '<td class="num trc"><span class="mu">–</span></td>';
           var a=t.rows.filter(function(x){ return x.n===n; })[0];
@@ -7155,6 +7159,13 @@ if(typeof videoTile==='function'){ var _vT0=videoTile; videoTile=function(it,bar
   var c={}; for(var k in it) c[k]=it[k]; if(/^\s*gegenhang(-?video)?\s*$/i.test(c.note||'')) c.note='';
   var o=_vT0.call(this,c,bare),tag='<span class="vgh">Gegenhang</span>';
   return /<small>/.test(o)?o.replace('<small>','<small>'+tag):o.replace('</figcaption>','<small>'+tag+'</small></figcaption>'); }; }
+/* Bestzeit-/Gegenhang-Video des Trainingstags direkt aus der Kopfzeile abspielen (Vonsie, 16.12.2026) */
+function trVidLinks(ev,d){
+  try{ var V=(typeof itemsOf==='function'?itemsOf(ev):[]).filter(function(x){ return x.k==='vid'&&x.url&&x.d===d&&!x._id&&/bestzeit|gegenhang/i.test((x.t||'')+' '+(x.note||'')); }).slice(0,2);
+    return V.map(function(x){ var gh=/gegenhang/i.test((x.t||'')+' '+(x.note||'')),who=(x.ath||[]).join?x.ath.join(', '):(x.ath||'');
+      var tt=(gh?'Gegenhang-Video':'Bestzeit-Video')+(who?' · '+who:'')+' abspielen';
+      return '<a class="trvid" href="'+h(x.url)+'" target="_blank" rel="noopener" title="'+h(tt)+'" aria-label="'+h(tt)+'"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.2"/><path d="M6.5 5.2v5.6L11 8z"/></svg></a>'; }).join('');
+  }catch(e){ return ''; } }
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
