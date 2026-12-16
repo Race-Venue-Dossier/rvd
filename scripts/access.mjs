@@ -107,7 +107,11 @@ else {
     }
   } catch (e) { note('Board «RVD Benutzer» nicht lesbar (' + e.message + ') – Zugriffe bleiben beim letzten Stand'); process.exit(0); }
 }
-const all = rows.map(normRow).filter(u => u.email && u.pw).map(u => ({ ...u, ...accessOf(u) }));
+// Skicross/SBX gehören nicht ins RVD (Vonsie, 16.12.2026): Coach-Logins mit einer solchen Gruppe und ohne Ski-Alpin-Gruppe
+// werden ganz ignoriert (keine Board-Zeile, nicht auf der Benutzerseite). In der Login-Liste von Gate-to-Gate bleiben sie.
+const XG = /skicross|\bsbx\b/i;
+const outOfScope = u => !(/admin|direktor/i.test(u.role) || ALL_NAMES.test(u.name)) && u.groups.some(g => XG.test(g)) && !rules(u.groups).length;
+const all = rows.map(normRow).filter(u => u.email && u.pw && !outOfScope(u)).map(u => ({ ...u, ...accessOf(u) }));
 // Verwalter (Luca, Björn, Demian; nur als Hash) lassen sich nie abschalten. Admins/Direktor sind standardmässig aktiv,
 // lassen sich aber im Board abschalten (Häkchen weg) – Vonsie, 16.12.2026.
 const MGR_H = new Set(['34935d965e422c929eb16eaee9a689b091f555f8acb290dd41a9d9d97378a157', '53176fa71c8c0390ca6d6594079d135241c689c0f679fe974bc782933aead416', 'f3ccbd76c5d81623e237ffa2843288361fc03d14c87f49a52a732c2061681ed5']);
@@ -127,6 +131,15 @@ if (MT && !process.env.ACT_FILE) {
     catch (e) { note('Eintrag ins Board fehlgeschlagen: ' + e.message); break; }
   }
   if (todo.length) note(todo.length + ' neue Logins ins Board «RVD Benutzer» eingetragen (Admins aktiv, Coaches inaktiv)');
+}
+// Zeilen von Skicross/SBX-Logins archivieren (in monday wiederherstellbar)
+if (MT && !process.env.ACT_FILE) {
+  const xk = new Set(rows.map(normRow).filter(outOfScope).map(u => nkey(u.name))), keep = new Set(all.map(u => nkey(u.name)));
+  let nA = 0;
+  for (const [k, e] of [...ub]) if (xk.has(k) && !keep.has(k)) {
+    try { await mgql('mutation($i:ID!){archive_item(item_id:$i){id}}', { i: e.id }); ub.delete(k); nA++; } catch (x) { note('Archivieren fehlgeschlagen: ' + x.message); break; }
+  }
+  if (nA) note(nA + ' Skicross/SBX-Zeilen im Board «RVD Benutzer» archiviert');
 }
 // Stand pro Zeile zurückmelden (Vonsie, 16.12.2026): so sieht man im Board, was die Action tatsächlich gemacht hat
 if (MT && !process.env.ACT_FILE) {
@@ -306,7 +319,7 @@ for (const f of Object.keys(state.f)) if (!keepFiles.has(f)) delete state.f[f];
 //    Mit dem Hauptschlüssel verschlüsselt: nur Admins können sie lesen (Vonsie, 16.10.2026).
 {
   const byMail = new Map(all.map(u => [u.email, u]));
-  const ppl = rows.map(normRow).filter(u => u.email && u.name).map(u => {
+  const ppl = rows.map(normRow).filter(u => u.email && u.name && !outOfScope(u)).map(u => {
     const z = byMail.get(u.email), a = z || accessOf(u), o = { n: u.name, a: a.admin ? 1 : 0, s: a.segs, r: u.role || '', g: u.groups.slice(0, 6) };
     o.v = z ? z.act : 'aus'; if (z && z.mid) o.m = String(z.mid); if (z && z.mgr) o.k = 1; if (z && z.gs) { o.gs = z.gs; if (z.ob && z.ob.length) o.b = z.ob; }
     if (!u.pw) o.x = 'kein Passwort';
