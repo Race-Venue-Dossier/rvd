@@ -87,7 +87,7 @@ else if (process.env.SUPABASE_SERVICE_KEY) {
 //    Neue Logins trägt die Action dort inaktiv ein. Ist das Board nicht lesbar, bleibt alles beim letzten Stand (kein Schreiben).
 const UBOARD = 18444413086, MT = process.env.MONDAY_TOKEN;
 const BLAB = { 'Männer Speed': 'MS', 'Männer Technik': 'MT', 'Frauen Speed': 'WS', 'Frauen Technik': 'WT' };
-const nkey = n => String(n || '').toLowerCase().normalize('NFC').split(/[^a-zäöüéèàçëï]+/).filter(Boolean).sort().join(' ');
+const nkey = n => String(n || '').toLowerCase().normalize('NFC').split(/[^a-zäöüéèàçëï0-9]+/).filter(Boolean).sort().join(' ');
 const alwaysOn = u => u.admin || ALL_NAMES.test(u.name);
 async function mgql(q, v) {
   const r = await fetch('https://api.monday.com/v2', { method: 'POST', headers: { Authorization: MT, 'Content-Type': 'application/json', 'API-Version': '2024-10' }, body: JSON.stringify({ query: q, variables: v || {} }) });
