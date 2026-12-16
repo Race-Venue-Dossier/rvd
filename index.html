@@ -2653,6 +2653,14 @@ button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transpare
 .welc-i svg{width:18px;height:18px}
 .welc-f{display:flex;justify-content:flex-end;padding:14px 22px 20px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
 .welc-ok{background:#e3001b;border-color:#e3001b;color:#fff;min-height:40px;padding:0 18px}
+/* Fortschrittsbalken «n / m Analysen erledigt» ausgeblendet (Vonsie, 16.12.2026) */
+.dtodo{display:none!important}
+/* Rangliste eines Trainingstags ohne Zwischenzeiten */
+.trrt{width:auto;min-width:min(520px,100%)}
+.trrt td.num,.trrt th.num{width:1%;white-space:nowrap}
+.trrt tr.ref td{color:var(--muted)}
+.trres .tw .tbl.trrt{width:auto;min-width:min(560px,100%)}
+.trres .trrt td.stick{min-width:240px}
 
 </style>
 
@@ -2801,7 +2809,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='5427eac4eb1d',UPD=0,UPDT=0;
+  var RVDB='e9267b84e990',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7102,6 +7110,18 @@ if(typeof fisLine==='function'){ var _fLT0=fisLine; fisLine=function(ev){
   }catch(e){}
   return html; }; }
 
+/* Trainingstag ohne Zwischenzeiten: Resultat aus der FIS-Rangliste zeigen statt «Noch keine Einträge», damit der Tag (z. B. T2) sichtbar ist (Vonsie, 16.12.2026) */
+if(typeof dayBody==='function'){ var _dB0=dayBody; dayBody=function(d,rs,html){
+  var out=_dB0.apply(this,arguments);
+  try{ if(!/class="mu dempty"/.test(out)) return out;
+    var F=(typeof LIVE!=='undefined'&&LIVE.fis)||{},R=Object.keys(F).map(function(k){ return F[k]; }).filter(function(r){ return r&&r.did===S.ev&&r.d===d&&r.kind==='res'&&r.disc==='DHT'&&(r.rows||[]).length; })[0];
+    if(!R) return out;
+    var rows=R.rows.slice().sort(function(a,b){ return (a.rk||999)-(b.rk||999); }),sui=rows.filter(function(a){ return a.nat==='SUI'; });
+    var tr=rows.map(function(a){ var n=fisName(a.n);
+      return '<tr'+(a.nat==='SUI'?'':' class="ref"')+'><td class="num">'+(a.rk?'<i class="rkb '+rkCls(a.rk)+'">'+a.rk+'</i>':'<i class="rkb dnf" title="nicht klassiert">×</i>')+'</td><td class="stick"><span class="an">'+flag(a.nat)+' '+lnH(n)+'</span></td><td class="num">'+(a.rk===1?'<b>'+h(a.t||'')+'</b>':h(a.diff||a.t||''))+'</td></tr>'; }).join('');
+    return '<div class="spc trres"><div class="spc-h"><span class="pill tr">Abfahrt Training</span><span class="cd-t">Rangliste · FIS</span><span class="sp"></span><span class="spc-n">'+R.n+' am Start · '+sui.length+' SUI</span></div>'+
+      '<div class="tw"><table class="tbl trrt"><thead><tr><th class="num">Rang</th><th class="stick">Athlet:in</th><th class="num">Zeit</th></tr></thead><tbody>'+tr+'</tbody></table></div></div>';
+  }catch(e){ return out; } }; }
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
