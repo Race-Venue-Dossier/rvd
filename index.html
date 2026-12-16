@@ -2588,6 +2588,7 @@ button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transpare
 :root[data-ks="dark"] .usr-err{color:#ff6b62}
 .usr-stm{display:none;font-size:11.5px;margin-top:2px}
 @media (max-width:640px){ .usr-stm{display:block} }
+.usr-still .apop-bg,.usr-still .apop-box{animation:none}
 
 </style>
 
@@ -2736,7 +2737,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='bb3c5e24d131',UPD=0,UPDT=0;
+  var RVDB='b0b8886db037',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7931,15 +7932,19 @@ function usrView(){
     '</div></div>';
 }
 function usrDraw(){ var el=document.getElementById('usrv'); if(!USR.open){ if(el) el.remove(); document.documentElement.classList.remove('popon'); return; }
-  if(!el){ el=document.createElement('div'); el.id='usrv'; document.body.appendChild(el); }
-  var q=el.querySelector('.usr-q'),foc=q&&document.activeElement===q,pos=q?q.selectionStart:0;
-  el.innerHTML=usrView(); document.documentElement.classList.add('popon');
-  if(foc){ q=el.querySelector('.usr-q'); q.focus(); try{ q.setSelectionRange(pos,pos); }catch(e){} } }
+  var first=!el; if(first){ el=document.createElement('div'); el.id='usrv'; document.body.appendChild(el); }
+  /* Beim Neuzeichnen: keine Einblend-Animation, Scrollposition der Liste und Fokus behalten (Vonsie, 16.12.2026) */
+  var q=el.querySelector('.usr-q'),foc=q&&document.activeElement===q,pos=q?q.selectionStart:0,bd=el.querySelector('.usr-body'),sc=bd?bd.scrollTop:0,ws=window.scrollY;
+  var t=el.querySelector('[data-usr-tok]'),tv=t?t.value:'';
+  el.innerHTML=usrView(); if(!first) el.firstChild.classList.add('usr-still'); document.documentElement.classList.add('popon');
+  bd=el.querySelector('.usr-body'); if(bd) bd.scrollTop=sc; if(window.scrollY!==ws) window.scrollTo(0,ws);
+  t=el.querySelector('[data-usr-tok]'); if(t&&tv) t.value=tv;
+  if(foc){ q=el.querySelector('.usr-q'); q.focus({preventScroll:true}); try{ q.setSelectionRange(pos,pos); }catch(e){} } }
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-usr]'); if(!b) return; var a=b.getAttribute('data-usr');
   if(a==='open'){ e.preventDefault(); USR.open=true; if(typeof impPeople==='function') impPeople(); usrDraw(); var t=setInterval(function(){ if(!USR.open||(typeof IMPP!=='undefined'&&IMPP&&IMPP.length)){ clearInterval(t); USR.open&&usrDraw(); } },300); setTimeout(function(){ clearInterval(t); },15000); }
   else if(a==='x'){ USR.open=false; usrDraw(); }
   else if(a==='f'){ USR.f=b.getAttribute('data-v'); usrDraw(); }
-  else if(a==='t'){ usrToggle(b.getAttribute('data-v')); }
+  else if(a==='t'){ e.preventDefault(); usrToggle(b.getAttribute('data-v')); }
   else if(a==='toks'){ var i=document.querySelector('[data-usr-tok]'),v=i&&i.value.trim(); if(!v) return; try{ localStorage.setItem('rvd-mt',v); }catch(x){}
     usrApi('query{me{id}}').then(function(){ USR.askTok=false; USR.tokErr=''; var n=USR.pendN; USR.pendN=null; usrDraw(); if(n) usrToggle(n); },function(){ try{ localStorage.removeItem('rvd-mt'); }catch(x){} USR.tokErr='Dieser Token funktioniert nicht.'; usrDraw(); }); }
   else if(a==='tokc'){ USR.askTok=false; USR.pendN=null; usrDraw(); }
