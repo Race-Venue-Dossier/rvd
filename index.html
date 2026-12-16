@@ -2639,6 +2639,20 @@ button.usr-cb:hover{box-shadow:0 0 0 3px color-mix(in srgb,#e3001b 22%,transpare
   .usr-f{font-size:11.5px;max-height:3.2em;overflow:hidden;position:relative;cursor:pointer}
   .usr-f.open{max-height:none}
 }
+/* Fortschritt pro Abschnitt zwischen den Trainings (Vonsie, 16.12.2026) */
+.trd{font-style:normal;font-size:9px;margin-right:4px;vertical-align:1px}
+.trd.up{color:var(--ok)}.trd.dn{color:var(--loss)}
+@media (min-width:641px) and (max-width:1100px){ .trt2 .trd{margin-right:2px} }
+/* Willkommenskarte für Coaches (Vonsie, 16.12.2026) */
+.welc .apop-box{width:min(520px,100%)}
+.welc-h{padding:20px 22px 6px}.welc-h small{display:block;font-size:11px}.welc-h b{font-size:21px}
+.welc-l{list-style:none;margin:0;padding:6px 22px 4px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.welc-l li{display:flex;gap:12px;align-items:flex-start}
+.welc-l b{display:block;font-size:14px}.welc-l small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:1px}
+.welc-i{flex:0 0 34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,#e3001b 9%,var(--bg));color:#e3001b}
+.welc-i svg{width:18px;height:18px}
+.welc-f{display:flex;justify-content:flex-end;padding:14px 22px 20px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.welc-ok{background:#e3001b;border-color:#e3001b;color:#fff;min-height:40px;padding:0 18px}
 
 </style>
 
@@ -2787,7 +2801,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='009473ef5dec',UPD=0,UPDT=0;
+  var RVDB='5427eac4eb1d',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -6917,6 +6931,9 @@ function trBlock(ev){
     /* Darstellung wie die Sektoranalyse der Rennen: eine Spalte pro Abschnitt, Wärmefarbe nach Verlust, Abschnittsrang, «Best».
        Gezeigt wird immer das letzte Training mit Zwischenzeiten, nichts aufsummiert (Vonsie, 16.12.2026) */
     var SPx=LS?LS.sp:null,nS=SPx?SPx.best.length:0,iLS=LS?T.indexOf(LS):-1;
+    /* Fortschritt pro Abschnitt (Vonsie, 16.12.2026): Pfeil gegenüber dem vorherigen Training mit Zwischenzeiten, gleiche Abschnitte vorausgesetzt.
+       Verglichen wird der Rückstand auf die Abschnitts-Bestzeit (unabhängig von Wind/Schnee am jeweiligen Tag); ab 0,05 s */
+    var PS=LS?done.filter(function(t){ return t!==LS&&t.sp&&t.sp.best&&t.sp.best.length===nS&&T.indexOf(t)<iLS; }).pop():null,iPS=PS?T.indexOf(PS):-1;
     var bT=function(b){ return Array.isArray(b)?b[0]:b; },bN=function(b){ return Array.isArray(b)&&b[1]?shortN(b[1]):''; };
     var f2=function(g){ return (g<0.005?'0':'+'+g.toFixed(2)).replace('.',','); };
     var secTh1=SPx?'<th class="trgl" colspan="'+nS+'">Zeitverlust nach Abschnitt <small class="mu">'+(iLS+1)+'. Training · '+WD[pd(LS.d).getDay()]+' '+dm(LS.d)+'</small></th><th class="trmxh" rowspan="2">Grösster Verlust <small class="mu">T'+(iLS+1)+'</small></th>':'';
@@ -6926,13 +6943,16 @@ function trBlock(ev){
       var a=SPx.rows.filter(function(x){ return x.n===n; })[0],ok=a&&a.gap&&a.gap.length===nS;
       var cells=SPx.best.map(function(b,k){ if(!ok||a.gap[k]==null) return '<td class="sc trsx na">–</td>';
         var g=a.gap[k],rk=a.srk&&a.srk[k],bt=bT(b),lp=a.lp&&a.lp[k]!=null?a.lp[k]:(bt?g/bt*100:0),t=SPx.st&&SPx.st[k];
-        return '<td class="sc trsx'+(rk&&rk<=3?' top':'')+(g<0.005?' best':'')+'" style="'+lossBg(lp)+'" title="'+h(n+' · S'+(k+1)+(t?' '+STN[t]:'')+': '+f2(g)+' s'+(rk?' · Abschnittsrang '+rk:''))+'">'+(g<0.005?'<b>Best</b>':f2(g))+(rk?'<small>'+rk+'.</small>':'')+'</td>'; }).join('');
+        var pa=PS&&PS.sp.rows.filter(function(x){ return x.n===n; })[0],pg=pa&&pa.gap&&pa.gap.length===nS?pa.gap[k]:null,dd=pg==null?null:Math.round((g-pg)*100)/100;
+        var ar=dd==null||Math.abs(dd)<0.05?'':'<i class="trd '+(dd<0?'up':'dn')+'" aria-hidden="true">'+(dd<0?'▲':'▼')+'</i>';
+        var tt=n+' · S'+(k+1)+(t?' '+STN[t]:'')+': '+f2(g)+' s'+(rk?' · Abschnittsrang '+rk:'')+(pg!=null?' · '+(iPS+1)+'. Training: '+f2(pg)+' s ('+(dd<0?'':'+')+String(dd.toFixed(2)).replace('.',',')+')':'');
+        return '<td class="sc trsx'+(rk&&rk<=3?' top':'')+(g<0.005?' best':'')+'" style="'+lossBg(lp)+'" title="'+h(tt)+'">'+ar+(g<0.005?'<b>Best</b>':f2(g))+(rk?'<small>'+rk+'.</small>':'')+'</td>'; }).join('');
       return cells+'<td class="trmx">'+trSecCell(SPx,n)+'</td>'; };
     if(names.length) tab='<div class="trtw"><div class="tw"><table class="tbl trt spt'+(SPx?' trt2':'')+'"><thead><tr><th class="stick"'+(SPx?' rowspan="2"':'')+'>Athlet:in</th>'+T.map(function(t,i){ return '<th class="num trc"'+(SPx?' rowspan="2"':'')+'><span class="trlg">'+(i+1)+'. Training</span><span class="trsh">T'+(i+1)+'</span> <small class="mu">'+WD[pd(t.d).getDay()]+' '+dm(t.d)+'</small></th>'; }).join('')+secTh1+'</tr>'+(SPx?'<tr>'+secTh2+'</tr>':'')+'</thead><tbody>'+
       names.map(function(n){ return '<tr><td class="stick"><button type="button" class="lnk" data-act="spprof" data-v="'+h(n)+'" data-g="'+ev.g+'" data-s="all" data-d="DH">'+lnH(n)+'</button></td>'+
         T.map(function(t){ if(t.x) return '<td class="num trc"><span class="mu"><span class="trlg">abgesagt</span><span class="trsh" title="abgesagt">abg.</span></span></td>'; if(!t.rows) return '<td class="num trc"><span class="mu">–</span></td>';
           var a=t.rows.filter(function(x){ return x.n===n; })[0]; return '<td class="num trc">'+(a&&a.rk?'<i class="rkb '+rkCls(a.rk)+'">'+a.rk+'</i>':a?'<i class="rkb dnf" title="nicht klassiert">×</i>':'<span class="mu" title="nicht gestartet">·</span>')+'</td>'; }).join('')+secTd(n)+'</tr>'; }).join('')+'</tbody></table></div>'+
-      (SPx?'<p class="spc-l">Rückstand auf die Abschnitts-Bestzeit (s) und Abschnittsrang im '+(iLS+1)+'. Training · dunkler = mehr Verlust · nicht aufsummiert: es zählt immer das letzte Training mit Zwischenzeiten.</p>':'')+'</div>';
+      (SPx?'<p class="spc-l">Rückstand auf die Abschnitts-Bestzeit (s) und Abschnittsrang im '+(iLS+1)+'. Training · dunkler = mehr Verlust · nicht aufsummiert: es zählt immer das letzte Training mit Zwischenzeiten.'+(PS?' <span class="trd up">▲</span> näher an der Bestzeit als im '+(iPS+1)+'. Training, <span class="trd dn">▼</span> weiter weg (ab 0,05 s).':'')+'</p>':'')+'</div>';
   }
   /* Training → Rennen als zwei Kacheln «hier» gegen «andere Orte» (Vonsie, 30.11.2026) */
   var line='';
@@ -8053,6 +8073,40 @@ document.addEventListener('input',function(e){ if(e.target&&e.target.getAttribut
 document.addEventListener('keydown',function(e){ if(!USR.open) return; if(e.key==='Escape'){ USR.open=false; usrDraw(); } else if(e.key==='Enter'&&e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-usr-tok')){ var b=document.querySelector('[data-usr="toks"]'); b&&b.click(); } });
 /* Sicherheitsnetz: falls nach der Anmeldung nicht neu gezeichnet wird, kurz nachprüfen */
 (function(){ var n=0,t=setInterval(function(){ n++; usrCheck(); if(USR.ok||n>40) clearInterval(t); },1500); })();
+
+/* ───── Willkommenskarte für Coaches (Vonsie, 16.12.2026) ─────
+   Bei der ersten Anmeldung eines Coach-Logins (nicht Admin) einmal: was die Person sieht und wie sie sich zurechtfindet.
+   Gemerkt pro Name im Browser (localStorage «rvd-welc»). Nicht bei «Ansicht als» der Admins. */
+var WELC={shown:false};
+var WELC_SEG={MS:'Männer Speed',MT:'Männer Technik',WS:'Frauen Speed',WT:'Frauen Technik'};
+function welcCheck(){
+  if(WELC.shown) return; var a=window.__RVD_ACC; if(!a||a.admin||!a.name||!window.__encFetch) return;
+  var seen=''; try{ seen=localStorage.getItem('rvd-welc')||''; }catch(e){}
+  if(seen===a.name) { WELC.shown=true; return; }
+  WELC.shown=true; welcDraw(a);
+}
+function welcDraw(a){
+  var segs=(a.segs||[]).map(function(s){ return WELC_SEG[s]||s; }),first=String(a.name).split(/\s+/)[0];
+  var ic=function(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'; };
+  var row=function(i,t,d){ return '<li><span class="welc-i">'+ic(i)+'</span><span><b>'+t+'</b><small>'+d+'</small></span></li>'; };
+  var el=document.createElement('div'); el.id='welcv';
+  el.innerHTML='<div class="apop welc" role="dialog" aria-modal="true" aria-label="Willkommen"><div class="apop-bg" data-welc="x"></div><div class="apop-box" tabindex="-1">'+
+    '<div class="welc-h"><small class="mu">Race Venue Dossier · Swiss-Ski</small><b>Willkommen, '+h(first)+'</b></div>'+
+    '<ul class="welc-l">'+
+      row('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','Dein Bereich: '+(segs.length?h(segs.join(', ')):'–'),'Du siehst Events, Startlisten, Trainings und Analysen nur für diesen Bereich.')+
+      row('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>','Nur ansehen','Inhalte pflegt das FEA-Team. Fehlt etwas oder stimmt etwas nicht, melde dich bei uns.')+
+      row('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>','Events','Unter «Events» ein Rennen öffnen: Vorschau, Abfahrtstraining, Resultate und Gate-to-Gate-Analysen pro Lauf.')+
+      row('<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>','Analyse','Saisonverlauf, Sektoren und Athletenprofile in deinem Bereich.')+
+      row('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>','Auf dem iPhone','Unten «Als App» antippen, dann ist das Dossier wie eine App auf dem Homescreen.')+
+    '</ul><div class="welc-f"><button type="button" class="btn welc-ok" data-welc="x">Verstanden</button></div></div></div>';
+  document.body.appendChild(el);
+  var b=el.querySelector('.welc-ok'); b&&b.focus({preventScroll:true});
+}
+function welcClose(){ var el=document.getElementById('welcv'); if(el) el.remove(); var a=window.__RVD_ACC; try{ if(a&&a.name) localStorage.setItem('rvd-welc',a.name); }catch(e){} }
+document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-welc="x"]'); if(b) welcClose(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&document.getElementById('welcv')) welcClose(); });
+var _renderTabsWelc0=renderTabs; renderTabs=function(){ var r=_renderTabsWelc0.apply(this,arguments); welcCheck(); return r; };
+(function(){ var n=0,t=setInterval(function(){ n++; welcCheck(); if(WELC.shown||n>40) clearInterval(t); },1500); })();
 
 /* ───── Verlauf: Zurück/Vor im Browser bleibt in der Seite ───── */
 var NAV={busy:false,last:null};
