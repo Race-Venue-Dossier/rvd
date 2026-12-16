@@ -9,7 +9,7 @@
   <path d="M154 348 L216 250 L246 288 L290 214 L354 348Z" fill="#14181f"/>
   <path d="M290 214 L272 246 L283 242 L292 254 L302 240 L311 246Z" fill="#fff"/>
   <path d="M216 250 L204 270 L213 268 L220 277 L228 266Z" fill="#fff"/>
-  <circle cx="290" cy="170" r="22" fill="#DA291C"/><circle cx="290" cy="170" r="8" fill="#fff"/>
+  <circle cx="290" cy="170" r="22" fill="#e3001b"/><circle cx="290" cy="170" r="8" fill="#fff"/>
   <rect x="160" y="370" width="60" height="12" rx="6" fill="#c0392b"/><rect x="226" y="370" width="44" height="12" rx="6" fill="#d98b1c"/><rect x="276" y="370" width="72" height="12" rx="6" fill="#2f7fb8"/>
   <rect x="160" y="112" width="90" height="12" rx="6" fill="#14181f" opacity=".85"/><rect x="160" y="134" width="60" height="10" rx="5" fill="#9AA6B4"/>
 </svg>
