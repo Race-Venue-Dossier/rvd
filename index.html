@@ -5040,12 +5040,11 @@ function tKsOverview(st){
     return '<div class="kso"><div class="ksoh"><p class="h3">'+M[1]+(M[2]?' <small class="mu">'+M[2]+'</small>':'')+'</p><p class="ksav"><b title="'+h(RF.t)+'">Ø '+ksFmt(a,M[3])+'</b>'+(RF.n&&RF.n<RFn?'<small class="ksas ksfew" title="'+h('Nur '+RF.n+' von '+RFn+' Läufen haben diesen Wert')+'">aus '+RF.n+' Läufen</small>':'')+(aS!=null&&a!=null&&ksFmt(aS,M[3])!==ksFmt(a,M[3])?'<small class="ksas" title="Ø der '+RD.length+' gezeigten Läufe">'+(ksSeaCur(st)==='all'?'ab 25/26 ':'Saison ')+ksFmt(aS,M[3])+'</small>':'')+sv+'</p></div>'+
       '<div class="ksr" role="img" aria-label="'+h(M[1]+': Spanne '+ksFmt(lo,M[3])+' bis '+ksFmt(hi,M[3])+u+', Durchschnitt '+ksFmt(a,M[3]))+'"><i class="ksln" style="left:'+P(lo)+'%;right:'+(100-P(hi))+'%"></i>'+ticks+(a!=null?'<i class="ksa" style="left:'+P(a)+'%"></i>':'')+dots+'</div>'+
       '<p class="ksax"><span>'+ksFmt(lo,M[3])+'</span><span>'+ksFmt(hi,M[3])+'</span></p></div>'; }).join('');
-  /* Ansicht wählbar: Bandbreite (Standard) oder Björns Balken (Vonsie, 26.11.2026) */
-  var ksBars=st.ksv==='bars';
+  /* Nur noch Bandbreite: Auswahl «Balken» entfernt (Björn, 17.12.2026) */
+  var ksBars=false;
   if(!ksBars&&ks1&&RD.length===1) charts=chartsR+'<div class="kslg">'+ksLeg(st.tg,dcur,'Erst ein Lauf '+h(DISC[dcur]||'')+' mit Kursdaten: '+h(lab(RD[0])+' · '+dm(RD[0].d))+' Die Bandbreite erscheint ab dem zweiten Lauf.','Torabstand und Versatz: Ø der gewerteten offenen Tore (ohne Figuren und Ausreisser), Drehwinkel: Ø Betrag, Gefälle: über die Kurslänge.')+'</div>';
   else if(!ksBars) charts=chartsR+'<div class="kslg">'+ksLeg(st.tg,dcur,'Jeder Strich ein Lauf '+h(DISC[dcur]||'')+', dunkel = Ø, farbig = eingeblendete Läufe · Strich antippen blendet den Lauf ein','Torabstand und Versatz: Ø der gewerteten offenen Tore (ohne Figuren und Ausreisser), Drehwinkel: Ø Betrag, Gefälle: über die Kurslänge.')+'</div>';
   ksw+=ksSeaSw(st);
-  ksw+='<div class="seg ksvsw" role="group" aria-label="Darstellung"><button type="button" aria-pressed="'+!ksBars+'" data-act="ksv" data-v="range">Bandbreite</button><button type="button" aria-pressed="'+ksBars+'" data-act="ksv" data-v="bars">Balken</button></div>';
   var opts=R.filter(function(r){ return st.ksr.indexOf(r.key)<0; });
   var dd='<select class="sel ksdd" data-chg="ksr" aria-label="Lauf einblenden"><option value="">Lauf einblenden …</option>'+discs.map(function(dc){ var o=opts.filter(function(r){return r.disc===dc;}); return o.length?'<optgroup label="'+h(DISC[dc]||dc)+'">'+o.map(function(r){
     return '<option value="'+h(r.key)+'">'+h(dm(r.d)+' '+r.pl+' · Lauf '+r.run+' · '+setN(r))+'</option>'; }).join('')+'</optgroup>':''; }).join('')+'</select>';
