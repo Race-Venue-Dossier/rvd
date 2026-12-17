@@ -81,7 +81,6 @@ else if (process.env.SUPABASE_SERVICE_KEY) {
   const r = await fetch(SUPA + '/rest/v1/logins?select=*', { headers: { apikey: k, Authorization: 'Bearer ' + k, Accept: 'application/json' } });
   if (!r.ok) { note('Login-Liste nicht geladen (' + r.status + ')'); process.exit(0); }
   rows = await r.json();
-  console.log('Login-Liste Spalten: ' + Object.keys(rows[0] || {}).join(', '));  // nur Spaltennamen, keine Werte (Vonsie, 16.12.2026)
 } else { console.log('Zugriffe: SUPABASE_SERVICE_KEY fehlt – persönliche Logins noch nicht aktiv'); process.exit(0); }
 // ── Aktivierung (Vonsie, 16.12.2026): Admins/Direktor und die Sonderpersonen (Männer+Frauen) sind immer aktiv.
 //    Alle anderen Logins brauchen im privaten monday-Board «RVD Benutzer» das Häkchen «aktiv»; «Bereich» schränkt ein.
