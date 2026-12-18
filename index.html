@@ -2823,7 +2823,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='28ccf5a065c0',UPD=0,UPDT=0;
+  var RVDB='28b8f94ae181',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -5037,7 +5037,7 @@ function tKsOverview(st){
     var ticks=V.filter(function(x){ return st.ksr.indexOf(x.r.key)<0; }).map(function(x){ return '<button type="button" class="kstk" style="left:'+P(x.v)+'%" data-act="ksadd" data-v="'+h(x.r.key)+'" title="'+h(lab(x.r)+' · '+dm(x.r.d)+' · '+ksFmt(x.v,M[3])+u+' · antippen zum Einblenden')+'" aria-label="'+h(lab(x.r)+' einblenden')+'"></button>'; }).join('');
     var dots=sel.map(function(r,i){ var v=ksRunV(r,st.tg,M[0]); return v==null?'':'<span class="ksdt pc'+(i%12)+'" style="left:'+P(v)+'%" title="'+h(lab(r)+' · '+dm(r.d)+' · '+ksFmt(v,M[3])+u)+'"></span>'; }).join('');
     var sv=sel.map(function(r,i){ var v=ksRunV(r,st.tg,M[0]); return '<span class="ksv pc'+(i%12)+'"><i></i>'+ksFmt(v,M[3])+'</span>'; }).join('');
-    return '<div class="kso"><div class="ksoh"><p class="h3">'+M[1]+(M[2]?' <small class="mu">'+M[2]+'</small>':'')+'</p><p class="ksav"><b title="'+h(RF.t)+'">Ø '+ksFmt(a,M[3])+'</b>'+(RF.n&&RF.n<RFn?'<small class="ksas ksfew" title="'+h('Nur '+RF.n+' von '+RFn+' Läufen haben diesen Wert')+'">aus '+RF.n+' Läufen</small>':'')+(aS!=null&&a!=null&&ksFmt(aS,M[3])!==ksFmt(a,M[3])?'<small class="ksas" title="Ø der '+RD.length+' gezeigten Läufe">'+(ksSeaCur(st)==='all'?'ab 25/26 ':'Saison ')+ksFmt(aS,M[3])+'</small>':'')+sv+'</p></div>'+
+    return '<div class="kso"><div class="ksoh"><p class="h3">'+M[1]+(M[2]?' <small class="mu">'+M[2]+'</small>':'')+'</p><p class="ksav"><b title="'+h(RF.t)+'">Ø '+ksFmt(a,M[3])+'</b>'+(RF.n&&RF.n<RFn?'<small class="ksas ksfew" title="'+h('Nur '+RF.n+' von '+RFn+' Läufen haben diesen Wert')+'">aus '+RF.n+' Läufen</small>':'')+(aS!=null&&a!=null&&ksFmt(aS,M[3])!==ksFmt(a,M[3])?'<small class="ksas" title="Ø der '+RD.length+' gezeigten Läufe">'+(ksSeaCur(st)==='all'?'alle Saisons ':'Saison ')+ksFmt(aS,M[3])+'</small>':'')+sv+'</p></div>'+
       '<div class="ksr" role="img" aria-label="'+h(M[1]+': Spanne '+ksFmt(lo,M[3])+' bis '+ksFmt(hi,M[3])+u+', Durchschnitt '+ksFmt(a,M[3]))+'"><i class="ksln" style="left:'+P(lo)+'%;right:'+(100-P(hi))+'%"></i>'+ticks+(a!=null?'<i class="ksa" style="left:'+P(a)+'%"></i>':'')+dots+'</div>'+
       '<p class="ksax"><span>'+ksFmt(lo,M[3])+'</span><span>'+ksFmt(hi,M[3])+'</span></p></div>'; }).join('');
   /* Nur noch Bandbreite: Auswahl «Balken» entfernt (Björn, 17.12.2026) */
@@ -5115,18 +5115,20 @@ function ksLeg(g,dc,short,long){ var r=ksRefNote(g,dc); return lgI(short+'<br>'+
 /* ───── Kurssetzung: Saison wählbar (25/26, 26/27, Alle) und Läufe ohne Kursdaten im Dossier als Kennzahlen aus Gate-to-Gate / Kurssetzungs-Seite (Vonsie, 27.11.2026)
    Björns tKsRuns (fest 2025/26) bleibt unverändert und wird hier erweitert. */
 function ksLong(sea){ return /^\d\d\/\d\d$/.test(sea)?'20'+sea.slice(0,2)+'/'+sea.slice(3):sea; }
-function ksSeas(g,sp){ var DD=sp?{DH:1,SG:1}:{GS:1,SL:1},o={}; S.events.forEach(function(e){ if(e.g!==g) return; if(ksItems(e).some(function(it){ return it.k==='ks'&&DD[it.disc]&&it.gates&&it.gates.length; })) o[e.season]=1; }); if(sp) return Object.keys(o).filter(function(x){ return x>='2025/26'; }).sort();
-  ksGtgRuns(g,'GS').concat(ksGtgRuns(g,'SL')).forEach(function(r){ o[ksLong(r.season)]=1; });
-  if(g==='M'&&KSREF) ['GS','SL'].forEach(function(dc){ (KSREF.disc[dc]?KSREF.disc[dc].runs:[]).forEach(function(r){ o[ksLong(r.season)]=1; }); });
-  ['GS','SL'].forEach(function(dc){ var X=ksSet(g,dc); if(X) X.runs.forEach(function(r){ o[ksLong(r.season)]=1; }); });
-  return Object.keys(o).filter(function(x){ return x>='2025/26'; }).sort(); }
-function ksSeaCur(st){ var L=ksSeas(st.tg,st.speed); return st.kss==='all'||L.indexOf(st.kss)>=0?st.kss:L.indexOf('2025/26')>=0||!L.length?'2025/26':L[L.length-1]; }
-function ksSeaLab(st){ var c=ksSeaCur(st); return c==='all'?'alle Saisons ab 2025/26':c; }
-function ksSeaSw(st){ var L=ksSeas(st.tg,st.speed); if(L.length<2) return ''; var c=ksSeaCur(st);
+/* nur Saisons der gewählten Disziplin, damit keine leere Saison angeboten wird (Vonsie, 18.12.2026) */
+function ksSeas(g,sp,td){ var DD=sp?{DH:1,SG:1}:{GS:1,SL:1},o={}; if(td&&td!=='all'&&DD[td]){ DD={}; DD[td]=1; } var DL=Object.keys(DD);
+  S.events.forEach(function(e){ if(e.g!==g) return; if(ksItems(e).some(function(it){ return it.k==='ks'&&DD[it.disc]&&it.gates&&it.gates.length; })) o[e.season]=1; }); if(sp) return Object.keys(o).sort();
+  DL.forEach(function(dc){ var X=ksSet(g,dc),L=X?X.runs:g==='M'&&KSREF&&KSREF.disc[dc]?KSREF.disc[dc].runs:ksGtgRuns(g,dc); L.forEach(function(r){ o[ksLong(r.season)]=1; }); });
+  return Object.keys(o).sort(); }
+/* Saison folgt dem Saisonfilter oben auf der Analyse-Seite; eigene Wahl in der Karte gilt nur, bis oben eine andere Saison gewählt wird. Alle Saisons mit Kursdaten, auch vor 25/26 (Vonsie, 17.12.2026) */
+function ksSeaMain(st){ return st.speed?st.season:st.tsea; }
+function ksSeaCur(st){ var L=ksSeas(st.tg,st.speed,st.td),m=ksSeaMain(st),k=st.kss&&st.kssM===m?st.kss:m; return k==='all'||L.indexOf(k)>=0?k:L.indexOf(m)>=0?m:!L.length?'2025/26':L[L.length-1]; }
+function ksSeaLab(st){ var c=ksSeaCur(st); return c==='all'?'alle Saisons':c; }
+function ksSeaSw(st){ var L=ksSeas(st.tg,st.speed,st.td); if(L.length<2) return ''; var c=ksSeaCur(st);
   return '<div class="seg ksssw" role="group" aria-label="Saison">'+L.concat(['all']).map(function(x){ return '<button type="button" aria-pressed="'+(x===c)+'" data-act="kss" data-v="'+x+'">'+(x==='all'?'Alle':ksSeaL(x))+'</button>'; }).join('')+'</div>'; }
 var _tKsRuns0=tKsRuns;
 tKsRuns=function(st){
-  var c=ksSeaCur(st),inS=function(sea){ return c==='all'?sea>='2025/26':sea===c; },out={};
+  var c=ksSeaCur(st),inS=function(sea){ return c==='all'||sea===c; },out={};
   var DD=st.speed?{DH:1,SG:1}:{GS:1,SL:1};
   (!st.speed&&inS('2025/26')?_tKsRuns0(st):[]).forEach(function(r){ out[r.key]=r; });
   S.events.forEach(function(e){ if(e.g!==st.tg||!inS(e.season)||(!st.speed&&e.season==='2025/26')) return;
@@ -5188,6 +5190,13 @@ function ksRunPair(ev,list){ try{
 function spKsCard(sp){ if(typeof tKsOverview!=='function') return ''; var st=Object.create(tState()); st.tg=sp.g; st.td=sp.sd==='DH'||sp.sd==='SG'?sp.sd:'DH'; st.speed=true; return tKsOverview(st); }
 var _natCard0=natCard;
 natCard=function(st,races,tech){ var o=_natCard0(st,races,tech); if(!tech&&st&&st.sd) o+=spKsCard(st); return o; };
+/* Kurssetzung auch bei Saison «Alle», früheren Saisons und wenig Daten: direkt unter den Filtern, falls noch nicht auf der Seite (Vonsie, 18.12.2026) */
+var _viewSpeed0=viewSpeed;
+viewSpeed=function(){ var o=_viewSpeed0();
+  try{ if(o.indexOf('card ksov')>=0||o.indexOf('card spi')<0) return o; var sp=spState(),ks='';
+    if(sp.area==='tech'){ var st=Object.create(tState()); st.speed=false; ks=tKsOverview(st); } else ks=spKsCard(sp);
+    if(!ks) return o; var i=o.indexOf('</section>',o.indexOf('card spi')); return i<0?o:o.slice(0,i+10)+ks+o.slice(i+10);
+  }catch(e){ return o; } };
 
 /* ───────────── Live-Daten aus monday.com ─────────────
    Board «Sport Science Support 26/27» (Einsatzplanung: Spalten VorOrt und CC) und Board «Slope Analysis TECH» (Bedingungen pro Lauf).
@@ -8355,7 +8364,7 @@ document.addEventListener('click',function(ev){
     case 'ksetter': ksOpen(v,el.getAttribute('data-d')); break;   /* Kurssetzer-Übersicht (Vonsie, 26.11.2026) */
     case 'kspx': ksClose(); break;
     case 'ksv': tState().ksv=v; render(); break;
-    case 'kss': tState().kss=v; tState().ksr=[]; render(); break;   /* Kurssetzung: Saison (Vonsie, 27.11.2026) */   /* Kurssetzung: Bandbreite oder Balken */
+    case 'kss': var kq=tState(); kq.kss=v; kq.kssM=typeof ksSeaMain==='function'?ksSeaMain(Object.assign({},kq,{speed:kq.area!=='tech'})):''; kq.ksr=[]; render(); break;   /* Kurssetzung: Saison (Vonsie, 27.11.2026) */   /* Kurssetzung: Bandbreite oder Balken */
     case 'ksadd': var ka=tState(); ka.ksr=ka.ksr||[]; if(ka.ksr.indexOf(v)<0) ka.ksr.push(v); render(); break;   /* Kurssetzung: Lauf per Strich einblenden */
     case 'mxall': S.mxAll=!S.mxAll; render(); break;   /* Team-Matrix: ganze Saison */
     case 'srchday': srchClose(); ksClose(); S.tab='events'; S.ev=v; S.pop=null; S.form=null; S.dtab=S.dtab||{}; S.dtab[v]=el.getAttribute('data-d'); var e2=S.events.filter(function(x){return x.id===v;})[0]; if(e2) S.season=e2.season; render(); window.scrollTo(0,0); break;
