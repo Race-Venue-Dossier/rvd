@@ -2734,6 +2734,9 @@ button.ksn-b{font:inherit;color:inherit;background:none;border:0;padding:0;curso
 .nb3a .nb3e b{color:var(--ink-2)}
 @media (max-width:640px){.nb3l{order:1}.nb3e{order:2;align-items:flex-end}.nb3t,.nb3k{order:3}}
 .nb3a .nb3m{top:-3px;bottom:-3px}
+.nbtip .nctr span{flex:1}.nbtip .nctr b small{font-weight:500}.nbtip .ncte{padding-left:0}.nb3t[data-nbt],.nb3k span{cursor:default}.nb3s{cursor:pointer}
+.nb3k span:hover{background:color-mix(in srgb,var(--red) 6%,transparent)}
+.nb3e b.nb3o{font-size:14px}
 
 </style>
 
@@ -2882,7 +2885,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='8da94ad14326',UPD=0,UPDT=0;
+  var RVDB='7385e9bf8cad',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7335,23 +7338,23 @@ ncChart=function(g,dc,se,half){
     var ak='nb3a|'+g+dc+'|'+se,anA=!NS[ak]&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches); NS[ak]=1;
     var ar=AL.map(function(z){ var ins=z.c/mxA>0.1;
       return '<div class="nb3r k0 nb3a"><div class="nb3l"><button type="button" class="lnk nb3n" data-act="spath" data-v="'+h(z.n)+'">'+(typeof lnH==='function'?lnH(z.n):h(z.n))+'</button><small>'+(z.c?z.nr+' Rennen · bester Rang '+z.best+'.':'noch keine Punkte')+(ref&&showT?' · '+cmp(z.c,z.r):'')+'</small></div>'+
-        '<div class="nb3t">'+(z.rt?'<i class="nb3gh" style="width:'+PA(z.rt)+'" title="'+h(ref.s+' total: '+z.rt)+'"></i>':'')+'<div class="nb3f"><i class="nb3s" style="left:0;width:'+PA(z.c)+'" title="'+h(cur+' bis heute: '+z.c)+'"></i></div>'+
-        (ref&&showT&&z.r?'<b class="nb3m" style="left:'+PA(z.r)+'" title="'+h(ref.s+' am gleichen Tag: '+z.r)+'"></b>':'')+(z.c?'<span class="nb3v'+(ins?'':' out')+'" style="left:'+PA(z.c)+'">'+z.c+'</span>':'')+'</div>'+
+        '<div class="nb3t" data-nbt="'+h(JSON.stringify({k:'a',n:z.n,c:z.c,nr:z.nr,b:z.best,cs:cur,t:showT,rs:ref?ref.s:'',r:z.r,rt:z.rt}))+'">'+(z.rt?'<i class="nb3gh" style="width:'+PA(z.rt)+'"></i>':'')+'<div class="nb3f"><i class="nb3s" style="left:0;width:'+PA(z.c)+'"></i></div>'+
+        (ref&&showT&&z.r?'<b class="nb3m" style="left:'+PA(z.r)+'"></b>':'')+(z.c?'<span class="nb3v'+(ins?'':' out')+'" style="left:'+PA(z.c)+'">'+z.c+'</span>':'')+'</div>'+
         '<div class="nb3e">'+(ref?'<b>'+z.rt+'</b><small>'+h(ref.s)+'</small>':'')+'</div></div>'; }).join('');
     return '<div class="ncd nb3'+(anA?' nb3an':'')+'"><p class="h3">'+h(DISC[dc]||dc)+' · '+h(cur)+(showT?' bis heute':'')+'</p>'+ar+
       '<p class="spc-l">Roter Balken = '+h(cur)+(showT?' bis heute':'')+(ref?' · gestrichelt = '+h(ref.s)+(showT?' am gleichen Tag':'')+' · helle Fläche = '+h(ref.s)+' total':'')+' · Namen antippen öffnet das Profil.</p></div>'; }
   var out=rows.map(function(r,k){ if(k&&!r.L.length) return '';
     var segs=r.L.map(function(o,i){ var a=i?r.L[i-1].c:0; if(o.p<=0) return ''; var fut=showT&&o.x>xt;
-      return '<i class="nb3s'+(fut?' fut':'')+'" style="left:'+P(a)+';width:'+P(o.c-a)+'" title="'+h(dm(o.d)+o.d.slice(0,4)+' '+o.pl+': +'+o.p+(o.best?' · beste: '+o.best.n+' ('+o.best.rk+'.)':'')+' · total '+o.c)+'"></i>'; }).join('');
+      return '<i class="nb3s'+(fut?' fut':'')+'" style="left:'+P(a)+';width:'+P(o.c-a)+'" data-nbt="'+h(JSON.stringify({k:'r',s:r.s,pl:o.pl,d:o.d,p:o.p,c:o.c,i:i+1,a:o.aa.slice(0,5).map(function(x){ return [x.n,x.rk,x.p]; })}))+'"></i>'; }).join('');
     var mk=ref&&showT&&k<2?'<b class="nb3m" style="left:'+P(ref.now)+'"></b>':'';
     var inside=r.now/mx>0.1,val=r.now?'<span class="nb3v'+(inside?'':' out')+'" style="left:'+P(r.now)+'">'+r.now+'</span>':'';
     var sub=k===0?(showT?'bis heute · ':'')+r.n+' Rennen'+nat:(showT?'am '+dm(t)+' '+r.now+' · ':'')+r.L.length+' Rennen';
-    var right=k===0?(U.length?'<b>'+U.length+'</b><small>geplant</small>':''):'<b>'+r.tot+'</b><small>total</small>';
+    var right=k===0?(U.length?'<b class="nb3o">noch '+U.length+'</b><small>Rennen offen</small>':''):'<b>'+r.tot+'</b><small>total</small>';
     return '<div class="nb3r k'+k+'"><div class="nb3l"><b>'+h(r.s)+(k===0&&ref&&showT?' '+cmp(r.now,ref.now):'')+'</b><small>'+sub+'</small></div>'+
-      '<div class="nb3t"><div class="nb3f">'+segs+'</div>'+mk+val+'</div><div class="nb3e">'+right+'</div></div>'; }).join('');
+      '<div class="nb3t" data-nbt="'+h(JSON.stringify({k:'s',s:r.s,now:r.now,n:r.n,tot:r.tot,nt:r.L.length,t:showT,cur:k===0,rs:ref&&k===0?ref.s:'',rn:ref?ref.now:null,u:k===0?U.length:0}))+'"><div class="nb3f">'+segs+'</div>'+mk+val+'</div><div class="nb3e">'+right+'</div></div>'; }).join('');
   var lab=ref&&showT?'<div class="nb3ml"><span style="left:'+P(ref.now)+'">'+h(ref.s)+' am gleichen Tag: <b>'+ref.now+'</b></span></div>':'';
   var up=U.length?'<div class="nb3r nb3u"><div class="nb3l"><b>Noch offen</b><small>'+U.length+' Rennen geplant</small></div><div class="nb3k">'+
-    U.map(function(o){ return '<span title="'+h(o.pl+' · '+dm(o.d)+o.d.slice(0,4))+'"><b>'+h(typeof plShort==='function'?plShort(o.pl):o.pl)+'</b><small>'+dm(o.d)+'</small></span>'; }).join('')+'</div></div>':'';
+    U.map(function(o){ return '<span data-nbt="'+h(JSON.stringify({k:'u',pl:o.pl,d:o.d}))+'"><b>'+h(typeof plShort==='function'?plShort(o.pl):o.pl)+'</b><small>'+dm(o.d)+'</small></span>'; }).join('')+'</div></div>':'';
   return '<div class="ncd nb3'+(an?' nb3an':'')+'"><p class="h3">'+h(DISC[dc]||dc)+'</p>'+lab+out+up+'</div>';
 };
 ncCard=function(g,discs,se){
@@ -7362,6 +7365,27 @@ ncCard=function(g,discs,se){
     (parts.length>1&&half?'<div class="pcg">'+parts.join('')+'</div>':parts.join(''))+
     (S.ncv==='ath'?'':'<p class="spc-l">Weisse Kerben = einzelne Rennen (antippen für Details) · helle Fläche = Saisontotal · gestrichelte Linie = Vorsaison am gleichen Tag · Summe der Weltcup-Punkte aller Schweizer:innen in dieser Disziplin, pro Disziplin getrennt. Olympia und WM ohne Weltcup-Punkte nicht enthalten.</p>')+'</section>';
 };
+
+/* Hover-Kärtchen für die Fortschrittsbalken (Vonsie, 18.12.2026): Rennen, Saisonstand, Athlet:in, geplantes Rennen; auf dem iPhone per Antippen */
+var NBTIP=null;
+function nbHov(e){
+  var t=e.target&&e.target.closest&&e.target.closest('[data-nbt]');
+  if(!t){ if(NBTIP&&!NBTIP.hidden) NBTIP.hidden=true; return; }
+  var o; try{ o=JSON.parse(t.getAttribute('data-nbt')); }catch(x){ return; }
+  var row=function(l,v,c){ return '<div class="nctr'+(c?' '+c:'')+'"><span>'+l+'</span><b>'+v+'</b></div>'; },y=function(d){ return dm(d)+d.slice(0,4); },nm=function(n){ return h(typeof lnF==='function'?lnF(n):n); },H='';
+  if(o.k==='r') H='<b>'+h(o.pl)+' · '+y(o.d)+'</b>'+row(h(o.s)+' · Rennen '+o.i,'+'+o.p+' Punkte')+row('Saisonstand danach',o.c)+(o.a.length?'<div class="ncte"><small>'+o.a.map(function(a){ return nm(a[0])+' '+a[1]+'. · +'+a[2]; }).join('<br>')+'</small></div>':'<div class="ncte"><small>keine Punkte</small></div>');
+  else if(o.k==='s') H='<b>Saison '+h(o.s)+'</b>'+row(o.t?(o.cur?'bis heute':'am '+dm(today())):'total',o.now+' <small class="mu">'+o.n+' Rennen</small>')+(o.cur?'':row('Saisontotal',o.tot+' <small class="mu">'+o.nt+' Rennen</small>'))+(o.rs&&o.t&&o.rn!=null?'<small class="nctd">'+(o.now===o.rn?'gleich wie ':(o.now>o.rn?'▲ '+(o.now-o.rn)+' vor ':'▼ '+(o.rn-o.now)+' hinter '))+h(o.rs)+' am gleichen Tag</small>':'')+(o.u?'<div class="ncte"><small>noch '+o.u+' Rennen geplant</small></div>':'');
+  else if(o.k==='a') H='<b>'+nm(o.n)+'</b>'+row(h(o.cs)+(o.t?' bis heute':''),o.c+(o.nr?' <small class="mu">'+o.nr+' Rennen · bester '+o.b+'.</small>':''))+(o.rs?row(h(o.rs)+(o.t?' am gleichen Tag':''),o.r)+row(h(o.rs)+' total',o.rt):'')+(o.rs&&o.t?'<small class="nctd">'+(o.c===o.r?'gleich wie Vorsaison':(o.c>o.r?'▲ '+(o.c-o.r)+' vor':'▼ '+(o.r-o.c)+' hinter')+' der Vorsaison')+'</small>':'');
+  else if(o.k==='u') H='<b>'+h(o.pl)+'</b><div class="ncte"><small>geplant · '+y(o.d)+'</small></div>';
+  if(!NBTIP){ NBTIP=document.createElement('div'); NBTIP.className='ptip nctip nbtip'; NBTIP.setAttribute('role','tooltip'); document.body.appendChild(NBTIP); }
+  NBTIP.innerHTML=H; NBTIP.hidden=false;
+  var w=NBTIP.offsetWidth,hh=NBTIP.offsetHeight,cx=e.clientX+16,cy=e.clientY-hh-14;
+  if(cx+w>window.innerWidth-8) cx=e.clientX-w-16; if(cx<8) cx=8; if(cy<8) cy=e.clientY+22;
+  NBTIP.style.left=cx+'px'; NBTIP.style.top=cy+'px';
+}
+document.addEventListener('pointermove',nbHov,{passive:true});
+document.addEventListener('pointerdown',nbHov,{passive:true});
+window.addEventListener('scroll',function(){ if(NBTIP&&!NBTIP.hidden) NBTIP.hidden=true; },{passive:true});
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
