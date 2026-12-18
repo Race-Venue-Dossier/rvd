@@ -2703,6 +2703,37 @@ button.ksn-b{font:inherit;color:inherit;background:none;border:0;padding:0;curso
 .kspk-s i.me{width:9px;height:9px;top:3.5px;margin-left:-4.5px;border-radius:50%;background:var(--red);opacity:.85;border:1.5px solid var(--surface)}
 .kspl{margin:6px 0 0;font-size:12px;color:var(--ink-2);line-height:1.5}
 @media (max-width:640px){.kspk-g{grid-template-columns:1fr}}
+/* Punkte-Verlauf als Fortschrittsbalken (Variante 3, Vonsie, 18.12.2026) */
+.nb3{--c0:var(--red);--c1:var(--ink-2);--c2:var(--muted)}
+.nb3r{display:grid;grid-template-columns:170px minmax(0,1fr) 72px;gap:6px 16px;align-items:center;padding:9px 0}
+.nb3l{display:flex;flex-direction:column;gap:2px;min-width:0}.nb3l>b{font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px}.nb3l>b .tcp{font-size:11.5px}
+.nb3l small{font-size:11.5px;color:var(--ink-2);line-height:1.35}.nb3r.k0 .nb3l>b{color:var(--red)}
+.nb3t{position:relative;height:26px;border-radius:8px;background:var(--surface-2)}
+.nb3f{position:absolute;inset:0;border-radius:8px;overflow:hidden;transform-origin:0 50%}
+.nb3s{position:absolute;top:0;bottom:0;background:var(--c0);box-shadow:inset -2px 0 0 var(--surface);cursor:help}.nb3s.fut{opacity:.2}
+.k1 .nb3s{background:var(--c1)}.k2 .nb3s{background:var(--c2)}.nb3s:hover{filter:brightness(1.15)}
+.nb3v{position:absolute;top:50%;transform:translate(calc(-100% - 8px),-50%);font-size:12.5px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;pointer-events:none}
+.nb3v.out{transform:translate(8px,-50%);color:var(--ink)}
+.nb3m{position:absolute;top:-9px;bottom:-9px;width:0;border-left:1.5px dashed var(--ink);margin-left:-.75px;pointer-events:none}
+.nb3e{display:flex;flex-direction:column;line-height:1.1}.nb3e b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink-2)}.nb3e small{font-size:11px;color:var(--muted)}
+.k0 .nb3e b{color:var(--red)}
+.nb3ml{position:relative;height:16px;margin:4px 0 -6px;margin-left:186px;margin-right:88px}.nb3ml span{position:absolute;bottom:0;white-space:nowrap;font-size:11.5px;color:var(--ink-2);font-weight:600;padding-left:6px}
+.nb3k{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px;grid-column:2/-1}
+.nb3k span{display:flex;flex-direction:column;border:1.5px dashed color-mix(in srgb,var(--red) 55%,transparent);border-radius:8px;padding:5px 8px;min-width:0}
+.nb3k b{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nb3k small{font-size:11px;color:var(--muted)}
+.nb3an .nb3f{animation:nb3g .9s cubic-bezier(.25,.7,.3,1) both}.nb3an .k1 .nb3f{animation-delay:.08s}.nb3an .k2 .nb3f{animation-delay:.16s}
+.nb3an .nb3v,.nb3an .nb3m,.nb3an .nb3ml{animation:nb3o .4s .6s both}
+@keyframes nb3g{from{transform:scaleX(0)}}@keyframes nb3o{from{opacity:0}}
+.pcg .nb3r{grid-template-columns:120px minmax(0,1fr) 60px;gap:6px 10px}.pcg .nb3ml{margin-left:130px;margin-right:70px}
+@media (max-width:640px){.nb3r{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:7px 0}.nb3t,.nb3k{grid-column:1/-1}.nb3ml{margin:2px 0 -4px}.nb3k{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
+@media (prefers-reduced-motion:reduce){.nb3an *{animation:none!important}}
+.nb3hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.nb3gh{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:color-mix(in srgb,var(--ink-2) 16%,transparent)}
+.nb3a .nb3t{height:20px}.nb3a{padding:6px 0}.nb3n{font:inherit;font-size:14px;text-align:left;padding:0;background:none;border:0;color:var(--ink);cursor:pointer}.nb3n b{font-weight:800}
+.nb3a .nb3l small .tcp{font-size:10.5px;padding:0 6px}
+.nb3a .nb3e b{color:var(--ink-2)}
+@media (max-width:640px){.nb3l{order:1}.nb3e{order:2;align-items:flex-end}.nb3t,.nb3k{order:3}}
+.nb3a .nb3m{top:-3px;bottom:-3px}
 
 </style>
 
@@ -2851,7 +2882,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='b033695b3251',UPD=0,UPDT=0;
+  var RVDB='8da94ad14326',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7277,6 +7308,61 @@ if(typeof viewSpeed==='function'){ var _anVS0=viewSpeed; viewSpeed=function(){
       html=html.slice(0,i)+c[0].replace('class="card','class="card an1'+(c[1]==='nat'?' an1n':''))+html.slice(i+c[0].length); });
   }catch(e){} return html; }; }
 
+/* ───── Punkte-Verlauf als Fortschrittsbalken (Variante 3 «Fortschritt statt Kurve», Vonsie, 18.12.2026) ─────
+   Ersetzt die Kurve: pro Saison ein Balken (Stand heute bzw. am gleichen Tag, helle Fläche = Saisontotal, weisse Kerben = Rennen),
+   gestrichelte Marke = Vorsaison am gleichen Tag, unten die geplanten Rennen als Kacheln. Die Kurve (oben) bleibt als Rückfall im Code. */
+ncChart=function(g,dc,se,half){
+  var t=today(),cur=spSeason(t),live=se===cur,xt=ncDay(t),showT=xt>=0&&xt<=170;
+  var seas=[cur].concat(live?[ncPrev(cur),ncPrev(ncPrev(cur))]:[se,ncPrev(se)]).filter(function(x,i,A){ return A.indexOf(x)===i; });
+  var rows=seas.map(function(s){ var L=ncCum(ncRaces(g,dc,s)),tot=L.length?L[L.length-1].c:0; return {s:s,L:L,tot:tot,now:showT?ncAt(L,xt):tot,n:showT?L.filter(function(o){ return o.x<=xt; }).length:L.length}; });
+  if(!rows.some(function(r){ return r.L.length; })) return '';
+  var cr=rows[0],ref=rows[1]&&rows[1].L.length?rows[1]:null;
+  var mx=Math.max(50,Math.max.apply(null,rows.map(function(r){ return Math.max(r.tot,r.now); })))*1.03,P=function(v){ return (Math.max(0,v)/mx*100).toFixed(2)+'%'; };
+  var U=[]; if(showT){ var useen={}; S.events.forEach(function(e){ if(e.g!==g||e.season!==cur||e.cat==='OWG'||e.cat==='WSC'||e.cat==='kalender') return;
+    (e.races||[]).forEach(function(r){ if(r.disc!==dc||r.kind!=='R'||r.x||!r.d||r.d<t||useen[r.d]||cr.L.some(function(c){ return c.d===r.d; })) return; useen[r.d]=1;
+      U.push({d:r.d,pl:e.name.replace(/\s*\/.*$/,'').replace(/\s*\(TBC\)/,'')}); }); });
+    U.sort(function(a,b){ return a.d<b.d?-1:1; }); }
+  var NS=window.__ncSeen||(window.__ncSeen={}),nk='nb3|'+g+dc+'|'+se,an=!NS[nk]&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches); NS[nk]=1;
+  var cmp=function(a,b){ var d=a-b; return d===0?'<span class="tcp eq">gleich</span>':'<span class="tcp '+(d>0?'up':'dn')+'">'+(d>0?'▲ ':'▼ ')+Math.abs(d)+'</span>'; };
+  var nat=''; if(live&&showT){ var NC=ncNations(g,dc,cur); if(NC&&NC.L.length){ var me=NC.L.filter(function(o){ return o.nat==='SUI'; })[0],rk=me?1+NC.L.filter(function(o){ return o.p>me.p; }).length:NC.L.length+1;
+    nat=' · Nationenwertung <b title="'+h(NC.L.slice(0,6).map(function(o,i){ return (i+1)+'. '+o.nat+' '+o.p; }).join(' · '))+'">'+rk+'.</b>'; } }
+  /* Umschalter Athlet:innen: pro Person Punkte bis heute, Marke = Vorsaison am gleichen Tag, helle Fläche = Vorsaison total (Vonsie, 18.12.2026) */
+  if(S.ncv==='ath'){ var AT={},add=function(L,key,lim){ L.forEach(function(o){ if(lim!=null&&o.x>lim) return; o.aa.forEach(function(a){ var z=AT[a.n]||(AT[a.n]={n:a.n,c:0,r:0,rt:0,best:99,nr:0}); z[key]+=a.p; if(key==='c'){ z.nr++; if(a.rk<z.best) z.best=a.rk; } }); }); };
+    add(cr.L,'c',showT?xt:null); if(ref){ add(ref.L,'r',showT?xt:null); add(ref.L,'rt',null); }
+    var AL=Object.keys(AT).map(function(k){ return AT[k]; }).filter(function(z){ return z.c>0||z.rt>0; }).sort(function(a,b){ return b.c-a.c||b.r-a.r||b.rt-a.rt; }).slice(0,12);
+    if(!AL.length) return '<div class="ncd nb3"><p class="h3">'+h(DISC[dc]||dc)+'</p><p class="mu">Keine Weltcup-Punkte in dieser Auswahl.</p></div>';
+    var mxA=Math.max(20,Math.max.apply(null,AL.map(function(z){ return Math.max(z.c,z.rt); })))*1.03,PA=function(v){ return (Math.max(0,v)/mxA*100).toFixed(2)+'%'; };
+    var ak='nb3a|'+g+dc+'|'+se,anA=!NS[ak]&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches); NS[ak]=1;
+    var ar=AL.map(function(z){ var ins=z.c/mxA>0.1;
+      return '<div class="nb3r k0 nb3a"><div class="nb3l"><button type="button" class="lnk nb3n" data-act="spath" data-v="'+h(z.n)+'">'+(typeof lnH==='function'?lnH(z.n):h(z.n))+'</button><small>'+(z.c?z.nr+' Rennen · bester Rang '+z.best+'.':'noch keine Punkte')+(ref&&showT?' · '+cmp(z.c,z.r):'')+'</small></div>'+
+        '<div class="nb3t">'+(z.rt?'<i class="nb3gh" style="width:'+PA(z.rt)+'" title="'+h(ref.s+' total: '+z.rt)+'"></i>':'')+'<div class="nb3f"><i class="nb3s" style="left:0;width:'+PA(z.c)+'" title="'+h(cur+' bis heute: '+z.c)+'"></i></div>'+
+        (ref&&showT&&z.r?'<b class="nb3m" style="left:'+PA(z.r)+'" title="'+h(ref.s+' am gleichen Tag: '+z.r)+'"></b>':'')+(z.c?'<span class="nb3v'+(ins?'':' out')+'" style="left:'+PA(z.c)+'">'+z.c+'</span>':'')+'</div>'+
+        '<div class="nb3e">'+(ref?'<b>'+z.rt+'</b><small>'+h(ref.s)+'</small>':'')+'</div></div>'; }).join('');
+    return '<div class="ncd nb3'+(anA?' nb3an':'')+'"><p class="h3">'+h(DISC[dc]||dc)+' · '+h(cur)+(showT?' bis heute':'')+'</p>'+ar+
+      '<p class="spc-l">Roter Balken = '+h(cur)+(showT?' bis heute':'')+(ref?' · gestrichelt = '+h(ref.s)+(showT?' am gleichen Tag':'')+' · helle Fläche = '+h(ref.s)+' total':'')+' · Namen antippen öffnet das Profil.</p></div>'; }
+  var out=rows.map(function(r,k){ if(k&&!r.L.length) return '';
+    var segs=r.L.map(function(o,i){ var a=i?r.L[i-1].c:0; if(o.p<=0) return ''; var fut=showT&&o.x>xt;
+      return '<i class="nb3s'+(fut?' fut':'')+'" style="left:'+P(a)+';width:'+P(o.c-a)+'" title="'+h(dm(o.d)+o.d.slice(0,4)+' '+o.pl+': +'+o.p+(o.best?' · beste: '+o.best.n+' ('+o.best.rk+'.)':'')+' · total '+o.c)+'"></i>'; }).join('');
+    var mk=ref&&showT&&k<2?'<b class="nb3m" style="left:'+P(ref.now)+'"></b>':'';
+    var inside=r.now/mx>0.1,val=r.now?'<span class="nb3v'+(inside?'':' out')+'" style="left:'+P(r.now)+'">'+r.now+'</span>':'';
+    var sub=k===0?(showT?'bis heute · ':'')+r.n+' Rennen'+nat:(showT?'am '+dm(t)+' '+r.now+' · ':'')+r.L.length+' Rennen';
+    var right=k===0?(U.length?'<b>'+U.length+'</b><small>geplant</small>':''):'<b>'+r.tot+'</b><small>total</small>';
+    return '<div class="nb3r k'+k+'"><div class="nb3l"><b>'+h(r.s)+(k===0&&ref&&showT?' '+cmp(r.now,ref.now):'')+'</b><small>'+sub+'</small></div>'+
+      '<div class="nb3t"><div class="nb3f">'+segs+'</div>'+mk+val+'</div><div class="nb3e">'+right+'</div></div>'; }).join('');
+  var lab=ref&&showT?'<div class="nb3ml"><span style="left:'+P(ref.now)+'">'+h(ref.s)+' am gleichen Tag: <b>'+ref.now+'</b></span></div>':'';
+  var up=U.length?'<div class="nb3r nb3u"><div class="nb3l"><b>Noch offen</b><small>'+U.length+' Rennen geplant</small></div><div class="nb3k">'+
+    U.map(function(o){ return '<span title="'+h(o.pl+' · '+dm(o.d)+o.d.slice(0,4))+'"><b>'+h(typeof plShort==='function'?plShort(o.pl):o.pl)+'</b><small>'+dm(o.d)+'</small></span>'; }).join('')+'</div></div>':'';
+  return '<div class="ncd nb3'+(an?' nb3an':'')+'"><p class="h3">'+h(DISC[dc]||dc)+'</p>'+lab+out+up+'</div>';
+};
+ncCard=function(g,discs,se){
+  var half=discs.length>1&&window.innerWidth>=1100,parts=discs.map(function(dc){ return ncChart(g,dc,se,half); }).filter(Boolean);
+  if(!parts.length) return '';
+  var cur=spSeason(today()),live=se===cur,L=[cur].concat(live?[ncPrev(cur),ncPrev(ncPrev(cur))]:[se,ncPrev(se)]).filter(function(x,i,A){ return A.indexOf(x)===i; });
+  return '<section class="card ncc"><div class="ch"><h2>Punkte-Verlauf über die Saison</h2><span class="h3v nb3hd"><span>Schweiz '+GN[g]+' · '+(S.ncv==='ath'?h(L[0])+(L[1]?' gegen '+h(L[1]):''):L.map(h).join(', '))+'</span>'+seg('nc-v','ncv',S.ncv==='ath'?'ath':'team',[['team','Team'],['ath','Athlet:innen']])+'</span></div>'+
+    (parts.length>1&&half?'<div class="pcg">'+parts.join('')+'</div>':parts.join(''))+
+    (S.ncv==='ath'?'':'<p class="spc-l">Weisse Kerben = einzelne Rennen (antippen für Details) · helle Fläche = Saisontotal · gestrichelte Linie = Vorsaison am gleichen Tag · Summe der Weltcup-Punkte aller Schweizer:innen in dieser Disziplin, pro Disziplin getrennt. Olympia und WM ohne Weltcup-Punkte nicht enthalten.</p>')+'</section>';
+};
+
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
   if(html.replace(/<[^>]*>/g,'').trim()||/<(img|iframe|svg|canvas|table|video)\b/i.test(html)) return html;
@@ -8467,6 +8553,7 @@ document.addEventListener('click',function(ev){
     case 'kspx': ksClose(); break;
     case 'ksv': tState().ksv=v; render(); break;
     case 'kss': var kq=tState(); kq.kss=v; kq.kssM=typeof ksSeaMain==='function'?ksSeaMain(Object.assign({},kq,{speed:kq.area!=='tech'})):''; kq.ksr=[]; render(); break;   /* Kurssetzung: Saison (Vonsie, 27.11.2026) */   /* Kurssetzung: Bandbreite oder Balken */
+    case 'ncv': S.ncv=v==='ath'?'ath':'team'; render(); break;   /* Punkte-Verlauf: Team oder Athlet:innen (Vonsie, 18.12.2026) */
     case 'ksgo': if(typeof ksGo==='function') ksGo(v); break;   /* Kurssetzung vom Renntag in die Saisonkarte (Vonsie, 18.12.2026) */
     case 'ksadd': var ka=tState(); ka.ksr=ka.ksr||[]; if(ka.ksr.indexOf(v)<0) ka.ksr.push(v); render(); break;   /* Kurssetzung: Lauf per Strich einblenden */
     case 'mxall': S.mxAll=!S.mxAll; render(); break;   /* Team-Matrix: ganze Saison */
