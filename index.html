@@ -2740,6 +2740,7 @@ button.ksn-b{font:inherit;color:inherit;background:none;border:0;padding:0;curso
 .nb3k span[data-act]{cursor:pointer}.nb3s[data-act]{cursor:pointer}
 .nb3nat .nb3s{background:var(--ink-2)}.nb3nat.me .nb3s{background:var(--red)}.nb3nat .nb3l>b{font-size:14px}.nb3nat.me .nb3l>b{color:var(--red)}
 .nb3l small b{color:var(--ink)}
+.nbtip.nbtap{pointer-events:auto}.nbtip .nbgo{margin-top:6px;width:100%;justify-content:center}
 
 </style>
 
@@ -2888,7 +2889,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='e697c650dee7',UPD=0,UPDT=0;
+  var RVDB='22c07ddcfcc2',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7386,26 +7387,38 @@ ncCard=function(g,discs,se){
 
 /* Hover-Kärtchen für die Fortschrittsbalken (Vonsie, 18.12.2026): Rennen, Saisonstand, Athlet:in, geplantes Rennen; auf dem iPhone per Antippen */
 var NBTIP=null;
+/* iPhone: erster Tipp zeigt das Kärtchen, Knopf darin oder zweiter Tipp öffnet das Event (Vonsie, 18.12.2026) */
+var NBARM=null,NBTOUCH=false;
+function nbHide(){ if(NBTIP&&!NBTIP.hidden){ NBTIP.hidden=true; NBTIP.classList.remove('nbtap'); } NBARM=null; }
+document.addEventListener('pointerdown',function(e){ NBTOUCH=e.pointerType==='touch'||e.pointerType==='pen'; },true);
+document.addEventListener('click',function(e){ if(!NBTOUCH) return; var t=e.target&&e.target.closest&&e.target.closest('[data-nbt][data-act]'); if(!t) return;
+  if(NBARM===t){ NBARM=null; return; } NBARM=t; e.stopPropagation(); e.preventDefault(); },true);
 function nbHov(e){
+  if(NBTIP&&!NBTIP.hidden&&e.target&&NBTIP.contains(e.target)) return;
+  var touch=e.pointerType==='touch'||e.pointerType==='pen';
+  if(touch&&e.type==='pointermove') return;
   var t=e.target&&e.target.closest&&e.target.closest('[data-nbt]');
-  if(!t){ if(NBTIP&&!NBTIP.hidden) NBTIP.hidden=true; return; }
+  if(!t){ nbHide(); return; }
   var o; try{ o=JSON.parse(t.getAttribute('data-nbt')); }catch(x){ return; }
   var row=function(l,v,c){ return '<div class="nctr'+(c?' '+c:'')+'"><span>'+l+'</span><b>'+v+'</b></div>'; },y=function(d){ return dm(d)+d.slice(0,4); },nm=function(n){ return h(typeof lnF==='function'?lnF(n):n); },H='';
-  if(o.k==='r') H='<b>'+h(o.pl)+' · '+y(o.d)+'</b>'+row(h(o.s)+' · Rennen '+o.i,'+'+o.p+' Punkte')+row('Saisonstand danach',o.c)+(o.e?'<small class="mu">antippen öffnet den Renntag</small>':'')+(o.a.length?'<div class="ncte"><small>'+o.a.map(function(a){ return nm(a[0])+' '+a[1]+'. · +'+a[2]; }).join('<br>')+'</small></div>':'<div class="ncte"><small>keine Punkte</small></div>');
+  if(o.k==='r') H='<b>'+h(o.pl)+' · '+y(o.d)+'</b>'+row(h(o.s)+' · Rennen '+o.i,'+'+o.p+' Punkte')+row('Saisonstand danach',o.c)+(o.e?'<small class="mu">Klick öffnet den Renntag</small>':'')+(o.a.length?'<div class="ncte"><small>'+o.a.map(function(a){ return nm(a[0])+' '+a[1]+'. · +'+a[2]; }).join('<br>')+'</small></div>':'<div class="ncte"><small>keine Punkte</small></div>');
   else if(o.k==='s') H='<b>Saison '+h(o.s)+'</b>'+row(o.t?(o.cur?'bis heute':'am '+dm(today())):'total',o.now+' <small class="mu">'+o.n+' Rennen</small>')+(o.cur?'':row('Saisontotal',o.tot+' <small class="mu">'+o.nt+' Rennen</small>'))+(o.rs&&o.t&&o.rn!=null?'<small class="nctd">'+(o.now===o.rn?'gleich wie ':(o.now>o.rn?'▲ '+(o.now-o.rn)+' vor ':'▼ '+(o.rn-o.now)+' hinter '))+h(o.rs)+' am gleichen Tag</small>':'')+(o.u?'<div class="ncte"><small>noch '+o.u+' Rennen geplant</small></div>':'');
   else if(o.k==='a') H='<b>'+nm(o.n)+'</b>'+row(h(o.cs)+(o.t?' bis heute':''),o.c+(o.nr?' <small class="mu">'+o.nr+' Rennen · bester '+o.b+'.</small>':''))+(o.rs?row(h(o.rs)+(o.t?' am gleichen Tag':''),o.r)+row(h(o.rs)+' total',o.rt):'')+(o.rs&&o.t?'<small class="nctd">'+(o.c===o.r?'gleich wie Vorsaison':(o.c>o.r?'▲ '+(o.c-o.r)+' vor':'▼ '+(o.r-o.c)+' hinter')+' der Vorsaison')+'</small>':'');
   else if(o.k==='ar') H='<b>'+h(o.pl)+' · '+y(o.d)+'</b>'+row(nm(o.n),o.rk+'. · +'+o.p)+row(h(o.cs)+' danach',o.c);
   else if(o.k==='n') H='<b>'+h(o.n)+'</b>'+row(h(o.cs)+(o.t?' bis heute':''),o.c+(o.rk&&o.rk!=='–'?' <small class="mu">Rang '+o.rk+'.</small>':''))+row(h(o.rs)+(o.t?' am gleichen Tag':''),o.r)+row(h(o.rs)+' total',o.rt);
-  else if(o.k==='u') H='<b>'+h(o.pl)+'</b><div class="ncte"><small>geplant · '+y(o.d)+'</small></div><small class="nctd">antippen öffnet das Event</small>';
+  else if(o.k==='u') H='<b>'+h(o.pl)+'</b><div class="ncte"><small>geplant · '+y(o.d)+'</small></div><small class="nctd">Klick öffnet das Event</small>';
+  var act=t.getAttribute('data-act');
+  if(touch){ H=H.replace(/<small class="(mu|nctd)">Klick öffnet [^<]*<\/small>/,''); if(act) H+='<button type="button" class="btn sm nbgo" data-act="'+h(act)+'" data-v="'+h(t.getAttribute('data-v')||'')+'" data-d="'+h(t.getAttribute('data-d')||'')+'">'+(o.k==='u'?'Event öffnen':'Renntag öffnen')+'</button>'; }
   if(!NBTIP){ NBTIP=document.createElement('div'); NBTIP.className='ptip nctip nbtip'; NBTIP.setAttribute('role','tooltip'); document.body.appendChild(NBTIP); }
-  NBTIP.innerHTML=H; NBTIP.hidden=false;
+  NBTIP.innerHTML=H; NBTIP.hidden=false; NBTIP.classList.toggle('nbtap',!!(touch&&act));
   var w=NBTIP.offsetWidth,hh=NBTIP.offsetHeight,cx=e.clientX+16,cy=e.clientY-hh-14;
   if(cx+w>window.innerWidth-8) cx=e.clientX-w-16; if(cx<8) cx=8; if(cy<8) cy=e.clientY+22;
   NBTIP.style.left=cx+'px'; NBTIP.style.top=cy+'px';
 }
 document.addEventListener('pointermove',nbHov,{passive:true});
 document.addEventListener('pointerdown',nbHov,{passive:true});
-window.addEventListener('scroll',function(){ if(NBTIP&&!NBTIP.hidden) NBTIP.hidden=true; },{passive:true});
+window.addEventListener('scroll',function(){ if(NBTIP&&!NBTIP.hidden&&!NBTIP.classList.contains('nbtap')) nbHide(); },{passive:true});
+document.addEventListener('click',function(e){ if(NBTIP&&!NBTIP.hidden&&e.target&&e.target.closest&&e.target.closest('.nbgo')) setTimeout(nbHide,0); });
 
 /* Feinschliff 27.10.2026: leerer Tages-Reiter bekommt einen kurzen Hinweis */
 function dayBody(d,rs,html){
