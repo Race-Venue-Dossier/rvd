@@ -1,0 +1,102 @@
+name: monday-Sync
+# Holt alle 15 Minuten die Einsatzplanung, «Slope Analysis TECH» und «RVD Sync» aus monday (verschlüsselt in data/live.enc, Dateien in monasset/).
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      fis_test:
+        description: 'Nur FIS testen: Dossier-ID eines vergangenen Events (z. B. 2026-57999-M), speichert nichts'
+        required: false
+        default: ''
+      fis_redo:
+        description: 'Ältere Rennen neu auswerten: raceid|datum|M/W|GS/SL|Ort; … (speichert)'
+        required: false
+        default: ''
+  push:
+    branches: [main]
+    paths-ignore: ['data/bib.enc', 'data/cal.json', 'data/offline.json', 'data/live.enc', 'data/live.sha', 'data/fissec.enc', 'data/fissec_done.json', 'data/gh.enc', 'monasset/**', 'data/keyring.json', 'data/seg/**', 'seg/**', 'data/ks.enc']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: monday-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.fis_redo && 40 || 5 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: monday abfragen
+        env:
+          MONDAY_TOKEN: ${{ secrets.MONDAY_TOKEN }}
+          RVD_PASS: ${{ secrets.RVD_PASS }}
+          FIS_TEST: ${{ inputs.fis_test }}
+          FIS_REDO: ${{ inputs.fis_redo }}
+        run: node scripts/sync-monday.mjs
+      - name: FIS-PDFs auswerten (Zwischenzeiten)
+        if: hashFiles('fispdf/todo.json') != ''
+        env:
+          FIS_TEST: ${{ inputs.fis_test }}
+        run: |
+          if [ "$(cat fispdf/todo.json)" != "[]" ]; then
+            pip install --quiet pymupdf
+            python3 scripts/fis_pdf.py
+          fi
+      - name: FIS-Sektordaten speichern
+        env:
+          RVD_PASS: ${{ secrets.RVD_PASS }}
+          FIS_TEST: ${{ inputs.fis_test }}
+        run: node scripts/fis-store.mjs
+      - name: Kurssetzungs-PDFs aus monday auswerten
+        if: ${{ !inputs.fis_test }}
+        env:
+          RVD_PASS: ${{ secrets.RVD_PASS }}
+        run: |
+          node scripts/ks.mjs prep
+          if { [ -f kspdf/todo.json ] && [ "$(cat kspdf/todo.json)" != "[]" ]; } || { [ -f kspdf/prev.json ] && [ "$(cat kspdf/prev.json)" != "[]" ]; }; then
+            pip install --quiet pymupdf
+            python3 scripts/ks_pdf.py
+          fi
+          node scripts/ks.mjs store
+      - name: Gegenhang-Positionen aus monday (Team FEA)
+        if: ${{ !inputs.fis_test }}
+        continue-on-error: true
+        env:
+          MONDAY_TOKEN: ${{ secrets.MONDAY_TOKEN }}
+          RVD_PASS: ${{ secrets.RVD_PASS }}
+        run: |
+          node scripts/gh.mjs prep
+          if [ -f ghtmp/todo.json ] && [ "$(cat ghtmp/todo.json)" != "[]" ]; then
+            pip install --quiet pymupdf pillow pillow-heif || pip install --quiet pymupdf
+            python3 scripts/gh_img.py
+          fi
+          node scripts/gh.mjs store
+      - name: Zugriffe pro Person (Login-Liste aus Supabase, Aktivierung aus monday)
+        if: ${{ !inputs.fis_test }}
+        env:
+          RVD_PASS: ${{ secrets.RVD_PASS }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          MONDAY_TOKEN: ${{ secrets.MONDAY_TOKEN }}
+        run: node scripts/access.mjs
+      - name: Änderungen speichern
+        run: |
+          if [ -n "$(git status --porcelain data/bib.enc data/cal.json data/offline.json data/live.enc data/live.sha data/fissec.enc data/fissec_done.json data/ks.enc data/gh.enc monasset data/keyring.json data/seg seg)" ]; then
+            git config user.name "monday-Sync"
+            git config user.email "actions@users.noreply.github.com"
+            for f in data/bib.enc data/cal.json data/offline.json data/live.enc data/live.sha data/fissec.enc data/fissec_done.json data/ks.enc data/gh.enc monasset data/keyring.json data/people.enc data/seg seg; do [ -e "$f" ] && git add -A "$f"; done
+            git commit -m "monday-Daten aktualisiert"
+            git pull --rebase -X theirs || true
+            git push
+          fi
+      - name: Renntag-Schlaufe anstossen
+        if: ${{ !inputs.fis_test }}
+        continue-on-error: true
+        env:
+          MONDAY_TOKEN: ${{ secrets.MONDAY_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/renntag.mjs kick
