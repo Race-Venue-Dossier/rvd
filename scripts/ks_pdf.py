@@ -16,8 +16,8 @@ num = lambda s: float(s.replace('−', '-'))
 isnum = lambda s: re.fullmatch(r'[−-]?\d+(\.\d+)?', s) is not None
 
 
-def lines(page):
-    """Wörter zu Zeilen gruppieren (gleiche Höhe ±4 pt)."""
+def wlines(page):
+    """Wörter (mit Position) zu Zeilen gruppieren (gleiche Höhe ±4 pt)."""
     ws = sorted(page.get_text('words'), key=lambda w: ((w[1] + w[3]) / 2, w[0]))
     out, cur, cy = [], [], None
     for w in ws:
@@ -26,20 +26,53 @@ def lines(page):
             out.append(sorted(cur)); cur = []
         cur.append(w); cy = y if not cur[:-1] else cy
     if cur: out.append(sorted(cur))
-    return [[w[4] for w in l] for l in out]
+    return out
+
+
+def lines(page):
+    return [[w[4] for w in l] for l in wlines(page)]
+
+
+def bounds(row):
+    """Linke Grenzen der Spalten Distanz/Offset/Gefälle/Winkel/Rest aus der Kopfzeile, oder None."""
+    hx = {}
+    for w in row: hx.setdefault(w[4], w[0])
+    if not all(k in hx for k in ('Type', 'Distance', 'Offset', 'Pitch', 'Angle')): return None
+    mid = lambda a, b: (hx[a] + hx[b]) / 2
+    return [mid('Type', 'Distance'), mid('Distance', 'Offset'), mid('Offset', 'Pitch'), mid('Pitch', 'Angle'), hx['Width'] - 12 if 'Width' in hx else 1e9]
 
 
 def table(doc):
-    rows, fin = {}, None
+    """Tortabelle: [(Nr, Typ, [Distanz, Versatz, Gefälle, Winkel])], Ziel [Distanz, Gefälle].
+    Werte nach Spaltenposition, leere Zellen bleiben None. Vorher der Reihe nach gelesen: bei leerer Zelle rutschten
+    Winkel/Versatz/Gefälle auf das falsche Tor (22.12.2026)."""
+    rows, fin, bd = {}, None, None
     for page in doc:
-        for r in lines(page):
-            if len(r) < 3 or not re.fullmatch(r'\d+\*?', r[0]): continue   # «7*» = markiertes Tor (Sölden 24.10.2026)
-            if r[1] == 'Finish':
-                fin = [num(x) for x in r[2:] if isnum(x)]
-            elif r[1] in TY:
-                v = [num(x) for x in r[2:] if isnum(x)]
-                if len(v) >= 3: rows.setdefault(int(r[0].rstrip('*')), (TY[r[1]], v))
-    return [(n,) + rows[n] for n in sorted(rows)], fin
+        for l in wlines(page):
+            bd = bounds(l) or bd
+            r = [w[4] for w in l]
+            if len(r) > 1 and r[0] == 'Finish': l = [l[0]] + l; r = ['0'] + r   # Ziel-Zeile ohne Nummer (Courchevel 22.12.2026)
+            if len(r) < 3 or not re.fullmatch(r'\d+\*?', r[0]) or not (r[1] in TY or r[1] in ('Finish', 'Start')): continue   # «7*» = markiertes Tor (Sölden 24.10.2026)
+            if bd:
+                v = [None] * 4
+                for w in l[2:]:
+                    if not isnum(w[4]): continue
+                    c = sum(w[0] >= b for b in bd) - 1
+                    if 0 <= c < 4 and v[c] is None: v[c] = num(w[4])
+            else:
+                v = ([num(x) for x in r[2:] if isnum(x)] + [None] * 4)[:4]
+                if r[1] == 'Finish': v = [v[0], None, [x for x in v if x is not None][-1], None]
+            if v[0] is None: continue
+            if r[1] in ('Finish', 'Start'):        # «Start» als letzte Zeile = Ziellinie (Gurgl 23.11.2025)
+                if fin is None and rows: fin = [v[0], v[2]]
+            elif fin is None or int(r[0].rstrip('*')) <= max(rows): rows.setdefault(int(r[0].rstrip('*')), (TY[r[1]], v))
+    T = [(n,) + rows[n] for n in sorted(rows)]
+    if T and fin is None and T[-1][2][1] is None and T[-1][2][3] is None: fin = [T[-1][2][0], T[-1][2][2]]; T.pop()   # Ziel als letztes offenes Tor beschriftet
+    for i, (n, t, v) in enumerate(T):              # fehlendes Gefälle: Mittel der Nachbartore
+        if v[2] is None:
+            nb = [T[k][2][2] for k in (i - 1, i + 1) if 0 <= k < len(T) and T[k][2][2] is not None]
+            v[2] = float(round(sum(nb) / len(nb))) if nb else 0.0
+    return T, fin
 
 
 def fit(pairs):
@@ -231,11 +264,14 @@ def parse(path):
             hd = v[0] * math.cos(math.atan(v[2] / 100))
             best = min(free, key=lambda m: abs(math.dist(cur, m[:2]) - hd) + 0.15 * math.dist(cur, m[:2]))
             order.append(best); free.remove(best); cur = best[:2]
+        if fin and not fi and free:   # Ziel ohne grünen Marker (Sölden 25.10.2026): übriger Tor-Marker im richtigen Abstand
+            hd = fin[0] * math.cos(math.atan((fin[1] or 0) / 100)); m = min(free, key=lambda m: abs(math.dist(cur, m[:2]) - hd))
+            if abs(math.dist(cur, m[:2]) - hd) < 1: fi = m[:2]
         sx = 1 if pi == 1 else -1   # Seite 2: Ansicht Start oben; Seite 3: gespiegelt (wie data/kurs_xy.py)
         tt = lambda q: (round(sx * (q[0] - st[0]), 1), round(-(q[1] - st[1]), 1))
         gates = []
         for i, (n, t, v) in enumerate(T):
-            x, y = tt(order[i]); gates.append([t, v[0], v[1], v[2], v[3] if len(v) > 3 else None, x, y, order[i][2]])
+            x, y = tt(order[i]); gates.append([t, v[0], v[1], v[2], v[3], x, y, order[i][2]])
         P = [(0, 0)] + [(g[5], g[6]) for g in gates]
         err = max(abs(math.dist(P[i], P[i + 1]) - gates[i][1] * math.cos(math.atan(gates[i][3] / 100))) for i in range(len(gates)))
         if err > 5: continue
@@ -256,6 +292,12 @@ def main():
         r = out[str(t['id'])]
         print('Kurssetzung', t.get('d', ''), t.get('disc', ''), t['id'], ':', (str(len(r['gates'])) + ' Tore') if 'gates' in r else r['err'])
     json.dump(out, open(os.path.join(H, 'out.json'), 'w'))
+    # Saison 2025/26 (Kerndaten): nur die Tortabelle, einmalig neu gelesen (ks.mjs, KCV)
+    cp = os.path.join(H, 'core.json'); co = {}
+    for n in json.load(open(cp)) if os.path.exists(cp) else []:
+        try: T, fin = table(pymupdf.open(os.path.join(H, 'core', n + '.pdf'))); co[n] = {'T': [v for _, _, v in T], 'ty': [t for _, t, _ in T], 'fin': fin}
+        except Exception as e: co[n] = {'err': str(e)[:120]}
+    if co: json.dump(co, open(os.path.join(H, 'core_out.json'), 'w')); print('Kerndaten:', len(co), 'Tortabellen gelesen')
     # Gate-to-Gate: Seite 1 als JPEG (ca. 1600 px breit) für die Vorschau auf der Seite
     pv = json.load(open(os.path.join(H, 'prev.json'))) if os.path.exists(os.path.join(H, 'prev.json')) else []
     for fid in pv:

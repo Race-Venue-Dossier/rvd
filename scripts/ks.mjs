@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 const PASS = process.env.RVD_PASS, MODE = process.argv[2] || 'prep';
-const KSV = 4;   // Version des PDF-Lesers (2: Tornummern mit Stern wie «7*», 24.10.2026; 3: Marker zu viel im Plan, 25.10.2026; 4: Kurssetzung-Export mit Satellitenplan, 08.12.2026)
+const KSV = 5;   // Version des PDF-Lesers (5: Werte nach Spaltenposition, alles einmal neu gelesen, 22.12.2026; 2: Tornummern mit Stern wie «7*», 24.10.2026; 3: Marker zu viel im Plan, 25.10.2026; 4: Kurssetzung-Export mit Satellitenplan, 08.12.2026)
 if (!PASS || !fs.existsSync('data/live.enc')) { console.log('ks: nichts zu tun'); process.exit(0); }
 const kj = JSON.parse(fs.readFileSync('key.json', 'utf8'));
 const K = crypto.pbkdf2Sync(PASS, Buffer.from(kj.salt, 'base64'), kj.iter, 32, 'sha256');
@@ -35,7 +35,9 @@ if (MODE === 'prep') {
   fs.writeFileSync('kspdf/prev.json', JSON.stringify(prev.map(x => x.f.id)));
   if (prev.length) console.log('Gate-to-Gate: ' + prev.length + ' Vorschaubilder neu');
   // nicht lesbare PDFs nochmals versuchen, wenn der Leser neuer ist (KSV erhöhen bei Änderungen an ks_pdf.py)
-  const todo = subs.filter(x => !cache[x.f.id] || (cache[x.f.id].err && cache[x.f.id].v !== KSV));
+  // (Version 5: auch gelesene neu, ausser Kurssetzung-Export ohne Distanz am Tor 1 = parse2, unverändert und langsam)
+  const old = r => r.v !== KSV && (r.err || !r.gates || r.gates[0][1] != null);
+  const todo = subs.filter(x => !cache[x.f.id] || old(cache[x.f.id]));
   fs.mkdirSync('kspdf', { recursive: true });
   for (const x of todo) fs.writeFileSync('kspdf/' + x.f.id + '.pdf', dec(fs.readFileSync('monasset/' + x.f.id + '.enc')));
   fs.writeFileSync('kspdf/todo.json', JSON.stringify(todo.map(x => ({ id: x.f.id, d: x.d, disc: x.disc }))));
@@ -43,7 +45,11 @@ if (MODE === 'prep') {
 } else {
   let add = {}; try { add = JSON.parse(fs.readFileSync('kspdf/out.json', 'utf8')); } catch (e) {}
   let nNew = 0;
-  for (const [id, r] of Object.entries(add)) { cache[id] = r.err ? { ...r, v: KSV } : r; nNew++; }
+  for (const [id, r] of Object.entries(add)) {
+    nNew++;
+    if (r.err && (cache[id] || {}).gates) cache[id].v = KSV;   // neu nicht lesbar: alter Stand bleibt
+    else cache[id] = { ...r, v: KSV };
+  }
   if (nNew) fs.writeFileSync('data/ks.enc', enc(Buffer.from(JSON.stringify(cache))));
   let nIn = 0, changed = false;
   for (const x of subs) {
