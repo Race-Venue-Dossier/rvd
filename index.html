@@ -2880,7 +2880,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='63713b8c6909',UPD=0,UPDT=0;
+  var RVDB='d0d632b8cb76',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7335,7 +7335,7 @@ function viewDetail(ev){
       '<div class="dh1"><h1 style="margin-top:12px">'+flag(ev.nat)+h(ev.name)+' <span class="nat" style="font-size:12px">'+h(ev.nat)+'</span></h1>'+
         '</div>'+
       '<div class="meta">'+gMark(ev.g)+'<span>'+GN[ev.g]+'</span><span class="pill">'+h(CAT[ev.cat]||ev.cat)+'</span><span>'+span(ev.frm,ev.to)+'</span>'+
-        (stat==='live'?'<span class="pill live">läuft</span>':'')+(stat==='up'?'<span class="pill dcdp">'+h(inWords(daysTo(ev.frm)))+'</span>':'')+racePills(ev)+fisLink(ev)+dhKarte(ev)+'</div>'+
+        (stat==='live'?'<span class="pill live">läuft</span>':'')+(stat==='up'?'<span class="pill dcdp">'+h(inWords(daysTo(ev.frm)))+'</span>':'')+/* keine Disziplin-Kürzel im Kopf: stehen in den Tages-Reitern (Vonsie, 22.12.2026) */fisLink(ev)+dhKarte(ev)+'</div>'+
       /* Renntag-Leiste statt getrennter Blöcke Startzeit und Wetter (Vonsie, 26.11.2026) */
       (function(){ var db=dayBar(ev); return db?db+startLine(ev)+fisLine(ev)+todoLine(ev)+'</div></div>':timeLine(ev)+startLine(ev)+fisLine(ev)+todoLine(ev)+'</div>'+wxStrip(ev,'dhw')+'</div>'; })()+
     '</div></div>'+
