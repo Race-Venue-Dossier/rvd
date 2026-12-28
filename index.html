@@ -2448,6 +2448,13 @@ html.pwa body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(
 .ghhd{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
 .ghhd.one{grid-template-columns:minmax(0,1fr)}
 .ghhd .ghfacts{margin:0;padding:2px 0 2px 24px;border-top:none;border-left:1px solid var(--line);grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;align-content:start}
+/* Kennwerte ohne Lücke: 4 = zwei Zweierreihen, 5 = «Zugang» über zwei Spalten (Vonsie, 28.12.2026) */
+@media (min-width:901px){
+  .ghhd .ghfacts[data-n="1"]{grid-template-columns:minmax(0,1fr)}
+  .ghhd .ghfacts[data-n="2"],.ghhd .ghfacts[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ghhd .ghfacts[data-n="5"]{grid-auto-flow:dense}
+  .ghhd .ghfacts[data-n="5"] .ghacc{grid-column:span 2}
+}
 .ghhd .ghlead{max-width:none}
 .ghevs{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .ghev{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
@@ -2466,6 +2473,7 @@ html.pwa body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(
 @media (max-width:900px){
   .ghhd{grid-template-columns:minmax(0,1fr);gap:0}
   .ghhd .ghfacts{margin-top:14px;padding:12px 0 0;border-left:none;border-top:1px solid var(--line);grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ghhd .ghfacts[data-n="3"] .ghacc,.ghhd .ghfacts[data-n="5"] .ghacc{order:1;grid-column:1/-1}
   .ghjump{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
   .ghjump .btn{gap:7px;height:34px}
   .ghjump .ghnum{width:20px;height:20px;font-size:11px}
@@ -2909,7 +2917,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='2b6cbd447e6d',UPD=0,UPDT=0;
+  var RVDB='f20f860c8007',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -8083,7 +8091,7 @@ function ghVenue(v,V){
   var hasLL=v.pos.some(function(p){ return p.gps; });
   /* Navigation sitzt in der Leiste oben (renderFilters); Beschrieb links, Kennwerte rechts; darunter Rennen der Saison und Team vor Ort (Vonsie, 13.12.2026) */
   var head='<section class="card ghhead"><div class="ghhd'+(facts.length?'':' one')+'"><div class="ghhl"><h2 class="ghtt">'+flag(v.nat)+' <span class="noi18n">'+h(v.n)+'</span>'+(v.sub?' <span class="pill">'+h(v.sub)+'</span>':'')+'</h2><p class="ghlead noi18n">'+h(v.kurz||'')+'</p>'+ghRaces(v)+'</div>'+
-    (facts.length?'<div class="ghfacts">'+facts.map(function(f){ return '<div><span class="ghk">'+f[0]+'</span><b'+(f[0]==='Stand'?'':' class="noi18n"')+'>'+h(f[1])+'</b></div>'; }).join('')+'</div>':'')+'</div>'+
+    (facts.length?'<div class="ghfacts" data-n="'+facts.length+'">'+facts.map(function(f){ return '<div'+(f[0]==='Zugang'?' class="ghacc"':'')+'><span class="ghk">'+f[0]+'</span><b'+(f[0]==='Stand'?'':' class="noi18n"')+'>'+h(f[1])+'</b></div>'; }).join('')+'</div>':'')+'</div>'+
     (v.pos.length>1?'<div class="ghjump">'+v.pos.map(function(p,k){ return '<button type="button" class="btn sm" data-gh="jump" data-v="'+k+'"><span class="ghnum">'+(k+1)+'</span><span class="noi18n">'+h(p.n)+'</span></button>'; }).join('')+'</div>':'')+
     (v.hin&&v.hin.length?'<ul class="ghhin">'+v.hin.map(function(t){ return '<li>'+GHI.warn+'<span class="noi18n">'+h(t)+'</span></li>'; }).join('')+'</ul>':'')+ghUpd(v)+'</section>';
   var map='<section class="card ghmapc"><div class="ch"><div><h2>Karte</h2><p>'+(hasLL?'Nummern = Standorte, P = Parkplatz. Zum Zoomen in die Karte tippen.':'Für dieses Venue sind keine GPS-Punkte erfasst, Standorte über die Links bei den Positionen öffnen.')+'</p></div>'+
