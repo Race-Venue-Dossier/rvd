@@ -2900,7 +2900,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='462eff7100ac',UPD=0,UPDT=0;
+  var RVDB='a9f872e71346',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
@@ -7949,7 +7949,7 @@ function ghCovBar(t){
 }
 /* Venues mit Abfahrt oder Super-G in der gewählten Saison (für die Übersichtskarte) */
 function ghSeasonIds(){
-  var o={},n=0; (S.events||[]).forEach(function(e){ if(e.season!==S.season) return; var v=ghForEv(e); if(v&&!o[v.id]){ o[v.id]=1; n++; } });
+  var o={},n=0; (S.events||[]).forEach(function(e){ if(e.season!==S.season) return; ghForEvs(e).forEach(function(v){ if(!o[v.id]){ o[v.id]=1; n++; } }); });
   return n?o:null;
 }
 var GHMON={januar:'Jan.',februar:'Feb.',april:'Apr.',august:'Aug.',september:'Sept.',oktober:'Okt.',november:'Nov.',dezember:'Dez.'};
@@ -7994,23 +7994,27 @@ function ghCamCard(){
   return '<div class="ghset ghcam"><p class="ghcamt">Kameraeinstellungen <span class="mu noi18n">Nikon Coolpix P1100</span> <span class="mu">Standardeinstellungen (Automatik)</span></p><div class="ghsetg">'+GHCAM.map(function(g){
     return '<div><p class="h3">'+h(g[0])+'</p><dl>'+g[1].map(function(r){ return '<div><dt>'+h(r[0])+'</dt><dd>'+h(r[1])+'</dd></div>'; }).join('')+'</dl></div>'; }).join('')+'</div></div>';
 }
-/* Sprung vom Event zum passenden Venue (nur Admins, nur Events mit Abfahrt oder Super-G; Vonsie, 12.12.2026) */
+/* Sprung vom Event zum passenden Venue (nur Admins, Speed- oder Technik-Rennen passend zum Venue; Vonsie, 12.12.2026) */
 function ghNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
 function ghEvCur(){ return S.ev?S.events.filter(function(e){ return e.id===S.ev; })[0]:null; }
-function ghForEv(ev){
-  if(!ev||!GH||!GH.venues||!isAdm()) return null;
-  if(!(ev.races||[]).some(function(r){ return r.disc==='DH'||r.disc==='SG'||r.disc==='DHT'; })) return null;
+/* Venue mit Zusatz «GS/SL» gilt nur für Technik-Rennen, alle anderen nur für Speed; «Kvitfjell / Hafjell» hat darum zwei Venues (Vonsie, 28.12.2026) */
+function ghTech(v){ return /\b(GS|SL)\b/.test(v.sub||''); }
+function ghDisc(v,d){ return ghTech(v)?d==='GS'||d==='SL':d==='DH'||d==='SG'||d==='DHT'; }
+function ghForEvs(ev){
+  if(!ev||!GH||!GH.venues||!isAdm()) return [];
   var parts=String(ev.name||'').split('/').map(ghNorm).filter(function(p){ return p.length>=4; });
   var sx=ev.g==='W'?/frau/i:/m[aä]nn/i;
   return GH.venues.filter(function(v){ var n=ghNorm(v.n); if(v.sub&&/frau|m[aä]nn/i.test(v.sub)&&!sx.test(v.sub)) return false;
-    return parts.some(function(p){ return p===n||n.indexOf(p+' ')===0||p.indexOf(n+' ')===0; }); })[0]||null;
+    if(!(ev.races||[]).some(function(r){ return ghDisc(v,r.disc); })) return false;
+    return parts.some(function(p){ return p===n||n.indexOf(p+' ')===0||p.indexOf(n+' ')===0; }); }).sort(function(a,b){ return ghTech(a)-ghTech(b); });
 }
+function ghForEv(ev){ return ghForEvs(ev)[0]||null; }
 /* Speed-Rennen der gewählten Saison an diesem Venue, mit den Personen vor Ort aus der Einsatzplanung */
 function ghRaces(v){
-  var L=(S.events||[]).filter(function(e){ return e.season===S.season&&!evCancelled(e)&&ghForEv(e)===v; }).sort(function(a,b){ return a.frm<b.frm?-1:1; });
+  var L=(S.events||[]).filter(function(e){ return e.season===S.season&&!evCancelled(e)&&ghForEvs(e).indexOf(v)>=0; }).sort(function(a,b){ return a.frm<b.frm?-1:1; });
   if(!L.length) return '';
   return '<div class="ghevs"><span class="ghk">Rennen '+h(S.season||'')+'</span>'+L.map(function(e){
-    var ds=[]; (e.races||[]).forEach(function(r){ if(r.x||!(r.disc==='DH'||r.disc==='SG'||r.disc==='DHT')) return; var n=DISC[r.disc]||r.disc; if(ds.indexOf(n)<0) ds.push(n); });
+    var ds=[]; (e.races||[]).forEach(function(r){ if(r.x||!ghDisc(v,r.disc)) return; var n=DISC[r.disc]||r.disc; if(ds.indexOf(n)<0) ds.push(n); });
     var seen={},on=staffOf(e).filter(function(x){ if(x.r!=='onsite'||seen[x.n]) return false; seen[x.n]=1; return true; });
     return '<div class="ghev"><button type="button" class="btn sm" data-act="open" data-v="'+h(e.id)+'" title="Event öffnen"><b>'+spanShort(e.frm,e.to)+'</b><span>'+h(ds.join(' · '))+'</span>'+GHI.back+'</button>'+
       '<span class="ghevp"><span class="ghk">Vor Ort</span>'+(on.length?on.map(function(x){ return '<span class="ghper noi18n"><span class="av onsite">'+h(initials(x.n))+'</span>'+h(x.n)+'</span>'; }).join(''):'<span class="mu">noch niemand eingeteilt</span>')+'</span></div>';
@@ -8061,7 +8065,7 @@ function ghOverview(V){
   return '<section class="card"><div class="ghtop"><div class="ghkp"><span><b>'+V.length+'</b> Venues</span><span><b>'+nP+'</b> Standorte</span><span>Stand <b>'+h(ghDate(GH.stand))+'</b></span></div>'+
       '<div class="ctl">'+(GH.set&&GH.set.pdf?'<button type="button" class="btn sm" data-act="zoom" data-v="monasset/'+GH.set.pdf+'.pdf">'+GHI.doc+'Gegenhang-Set (PDF)</button>':'')+ghEditBtn(null,'Bearbeiten')+'</div></div>'+
     '<div class="ghallw"><div class="ghmap ghall" id="ghmapall"></div><div class="ghallc"><button type="button" class="btn sm" data-gh="alleu">Alpen</button><button type="button" class="btn sm" data-gh="allw">Alle Venues</button></div>'+
-      (sea?'<div class="ghleg"><span><i class="ghmk dot"></i>Speed-Rennen '+h(S.season||'')+'</span><span><i class="ghmk dot off"></i>übrige Venues</span></div>':'')+'</div>'+
+      (sea?'<div class="ghleg"><span><i class="ghmk dot"></i>Rennen '+h(S.season||'')+'</span><span><i class="ghmk dot off"></i>übrige Venues</span></div>':'')+'</div>'+
     '<div class="tw"><table class="tbl ghtbl"><thead><tr><th>Venue</th><th class="c ghc2">Standorte</th><th colspan="2">Sicht</th><th class="r ghc2">Distanz</th><th class="r ghc3">Brennweite</th><th class="ghc3">Zugang</th><th class="r ghc2">Stand</th><th class="ghch"></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     ghCamCard()+ghSetCard()+ghEditCard()+'</section>';
 }
@@ -8111,7 +8115,8 @@ function ghMapShow(){
     var map=L.map(el,{zoomControl:true,attributionControl:true,scrollWheelZoom:false,zoomSnap:0.5,minZoom:4,maxZoom:17});
     map.attributionControl.setPrefix(false);
     if(!L.GridLayer.prototype._rvdSeam){ var it=L.GridLayer.prototype._initTile; L.GridLayer.include({_rvdSeam:true,_initTile:function(tile){ it.call(this,tile); var z=this.getTileSize(); tile.style.width=(z.x+1)+'px'; tile.style.height=(z.y+1)+'px'; }}); }
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Bild: Esri, Maxar, Earthstar Geographics',tileSize:128,zoomOffset:1,detectRetina:true,maxNativeZoom:16,maxZoom:17,keepBuffer:3}).addTo(map);
+    /* detectRetina senkt maxZoom der Ebene um 1: darum hier eine Stufe mehr als bei der Karte, sonst bleibt die letzte Stufe leer (Vonsie, 28.12.2026) */
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Bild: Esri, Maxar, Earthstar Geographics',tileSize:128,zoomOffset:1,detectRetina:true,maxNativeZoom:16,maxZoom:18,keepBuffer:3}).addTo(map);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:15,maxZoom:17,opacity:.9}).addTo(map);
     var pts=[],mks=[],mk=function(g,txt,cls,tip,k){ var mm=L.marker(g,{icon:L.divIcon({className:'',html:'<span class="ghmk '+cls+'">'+txt+'</span>',iconSize:[26,26],iconAnchor:[13,13]}),keyboard:false}).addTo(map); mm.bindTooltip(tip,{direction:'top',offset:[0,-12]}); if(k!=null) mm.on('click',function(){ var c=document.getElementById('ghp-'+k); if(c) c.scrollIntoView({behavior:'smooth',block:'center'}); }); if(k!=null){ mks.push({m:mm,k:k}); mm.on('mouseover',function(){ ghHi(k,true); }); mm.on('mouseout',function(){ ghHi(null,true); }); } pts.push(g); };
     v.pos.forEach(function(p,k){
@@ -8141,7 +8146,7 @@ function ghAllShow(){
     var map=L.map(el,{zoomControl:true,attributionControl:true,scrollWheelZoom:false,zoomSnap:0.25,minZoom:2,maxZoom:13,worldCopyJump:true});
     map.attributionControl.setPrefix(false);
     if(!L.GridLayer.prototype._rvdSeam){ var it=L.GridLayer.prototype._initTile; L.GridLayer.include({_rvdSeam:true,_initTile:function(tile){ it.call(this,tile); var z=this.getTileSize(); tile.style.width=(z.x+1)+'px'; tile.style.height=(z.y+1)+'px'; }}); }
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Bild: Esri, Maxar, Earthstar Geographics',className:'ghsat',tileSize:128,zoomOffset:1,detectRetina:true,maxNativeZoom:16,maxZoom:13,keepBuffer:3}).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Bild: Esri, Maxar, Earthstar Geographics',className:'ghsat',tileSize:128,zoomOffset:1,detectRetina:true,maxNativeZoom:16,maxZoom:14,keepBuffer:3}).addTo(map);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:15,maxZoom:13,opacity:.9}).addTo(map);
     var G={},all=[],eu=[],MK=[],tipK=null,touch=window.matchMedia&&window.matchMedia('(hover: none)').matches;
     GH.venues.forEach(function(v){ if(!v.ort) return; var k=v.ort[0].toFixed(2)+','+v.ort[1].toFixed(2); (G[k]=G[k]||{g:v.ort,vs:[]}).vs.push(v); });
@@ -8203,8 +8208,8 @@ renderFilters=function(){
 var _viewDetailGh0=viewDetail;
 viewDetail=function(ev){
   var r=_viewDetailGh0.apply(this,arguments); if(!isAdm()) return r;
-  ghLoad(); var v=ghForEv(ev); if(!v) return r;
-  return r.replace('<div class="evnav">','<button type="button" class="btn ghgo" data-gh="goto" data-v="'+h(v.id)+'" title="Gegenhang-Positionen für dieses Venue">'+GHI.pin+'Gegenhang</button><div class="evnav">');
+  ghLoad(); var L=ghForEvs(ev); if(!L.length) return r;
+  return r.replace('<div class="evnav">',L.map(function(v){ return '<button type="button" class="btn ghgo" data-gh="goto" data-v="'+h(v.id)+'" title="Gegenhang-Positionen für dieses Venue">'+GHI.pin+'Gegenhang'+(L.length>1?' <span class="noi18n">'+h(v.n)+'</span>':'')+'</button>'; }).join('')+'<div class="evnav">');
 };
 var _renderGh0=render;
 render=function(){ var r=_renderGh0.apply(this,arguments),on=S.tab==='team'&&S.tsub==='gh'&&!S.ev; document.documentElement.classList.toggle('ghon',on); if(S.tab==='team'&&S.tsub==='gh'&&!S.ev){ ghMapShow(); ghAllShow(); } return r; };
