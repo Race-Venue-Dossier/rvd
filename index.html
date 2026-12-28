@@ -2353,6 +2353,15 @@ section.card>.empty:only-child::before{width:16px;height:16px;flex-basis:16px;ma
 .ghfig figcaption{font-size:11px;line-height:1.35;color:var(--muted);margin-top:5px}
 .ghfiles{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ghfig:only-child .shot img{height:230px}
+/* Laptop: Standort-Karten schliessen unten mit der Karte ab, die Fotos füllen den Platz (Vonsie, 28.12.2026) */
+@media (min-width:901px){
+  .ghr .ghpos{flex:1 0 auto;display:flex;flex-direction:column}
+  .ghr .ghph{flex:1 0 auto}
+  .ghr .ghfig{display:flex;flex-direction:column}
+  .ghr .ghfig .shot{flex:1 0 150px;position:relative;overflow:hidden}
+  .ghr .ghfig:only-child .shot{flex-basis:230px}
+  .ghr .ghfig .shot img,.ghr .ghfig:only-child .shot img{position:absolute;inset:0;height:100%}
+}
 .ghpn{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
 .ghpn .btn{white-space:normal;text-align:left}
 .ghnx .ghi{transform:scaleX(-1)}
@@ -2900,7 +2909,7 @@ html.boot #splash{display:flex}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   /* Update-Hinweis (Vonsie, 12.12.2026): neue Version auf dem Server → Leiste «Neu laden».
      Prüft beim Start, beim Zurückkehren in die App und alle 10 Min. version.json. Neu laden leert nur den App-Cache (nicht localStorage): Login bleibt. */
-  var RVDB='a9f872e71346',UPD=0,UPDT=0;
+  var RVDB='2b6cbd447e6d',UPD=0,UPDT=0;
   function updBar(){
     if(UPD||document.getElementById('updbar')) return; UPD=1;
     var d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
